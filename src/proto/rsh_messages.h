@@ -84,6 +84,7 @@ constexpr uint16_t kLoadCell = 1u << 5;     // весы были и перест
 constexpr uint16_t kTxDropped = 1u << 6;    // с прошлого Status отбрасывались кадры: линия не успевает
 constexpr uint16_t kRxErrors = 1u << 7;     // с прошлого Status приходили битые кадры
 constexpr uint16_t kWatchdogReset = 1u << 8;  // прошлый запуск закончился сторожевым таймером
+constexpr uint16_t kAdc = 1u << 9;         // АЦП не работает: у него нет опорного напряжения
 }  // namespace err
 
 // Fans: признаки одного кулера

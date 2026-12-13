@@ -114,8 +114,9 @@ void Hub::loop() {
                          sim_measurements_.current_a, true, true);
             update_load(sim_measurements_.load_raw, true);
         } else {
+            // Без опоры АЦП все каналы стоят на 4095: это не 58,9 В на батарее, а «не измеряется».
             update_power(analog_.v12_v(), analog_.dock_v(), analog_.battery_v(), analog_.current_a(),
-                         analog_.current_sensor_present(), state_.hub_present);
+                         analog_.current_sensor_present(), state_.hub_present && analog_.reference_ok());
             update_load(scale_.filtered(), scale_.present(now_ms));
             if (scale_.lost(now_ms)) {
                 state_.errors |= rsh::err::kLoadCell;
@@ -127,8 +128,13 @@ void Hub::loop() {
         last_second_ms_ = now_ms;
         // Датчик кристалла грубый; значение вне рабочего диапазона микросхемы - это сбой измерения.
         const float chip_c = analog_.chip_temp_c();
-        state_.chip_temp_c100 =
-            (chip_c > -40.0f && chip_c < 125.0f) ? static_cast<int16_t>(lroundf(chip_c * 100.0f)) : rsh::kTempInvalid;
+        state_.chip_temp_c100 = drivers::Analog::chip_temp_plausible(chip_c)
+                                    ? static_cast<int16_t>(lroundf(chip_c * 100.0f))
+                                    : rsh::kTempInvalid;
+        // В имитации напряжения и температуры выдуманные, АЦП на них не влияет - ошибки нет.
+        if (!analog_.reference_ok() && !state_.simulation) {
+            state_.errors |= rsh::err::kAdc;
+        }
         control_fans(now_ms);
         if (!state_.simulation && temp_mux_ok_) {
             temp_sensors_.start_cycle(now_ms);
@@ -221,7 +227,7 @@ void Hub::update_power(float v12_v, float dock_v, float battery_v, float current
 
     power.valid = valid;
     if (!valid) {
-        // Модуль без платы: входы АЦП ни к чему не подключены, показывать нечего.
+        // Модуль без платы или АЦП без опоры: показывать нечего.
         power = PowerState();
         dock_detector_.force(false);
     } else {

@@ -273,7 +273,7 @@ void Hub::on_text(Link& link, const char* line) {
 
     if (is_word(command, "help", "?")) {
         text_reply(link, "commands: info | text | bin | sim on|off [speed 1..60] | fan <0|1|all> <0..100|auto> | "
-                         "tof <mask hex> [4|8] [hz] | tare | reboot | boot (UF2 loader)");
+                         "tof <mask hex> [4|8] [hz] | tare | adc | reboot | boot (UF2 loader)");
     } else if (is_word(command, "info")) {
         text_reply(link, "robot_sensor_hub %d.%d.%d protocol %d build %08lx board YD-RP2040 %s%s", FW_VERSION_MAJOR,
                    FW_VERSION_MINOR, FW_VERSION_PATCH, rsh::kProtocolVersion, static_cast<unsigned long>(FW_BUILD_ID),
@@ -316,6 +316,11 @@ void Hub::on_text(Link& link, const char* line) {
         }
     } else if (is_word(command, "tare")) {
         text_reply(link, command_tare() == rsh::AckStatus::kOk ? "ok" : "no load cell");
+    } else if (is_word(command, "adc")) {
+        const drivers::AdcCounts counts = analog_.read_counts();
+        text_reply(link, "adc counts 0..4095: dock=%u battery=%u current=%u v12=%u chip=%u; reference %s", counts.dock,
+                   counts.battery, counts.current, counts.v12, counts.chip,
+                   analog_.reference_ok() ? "ok" : "MISSING - solder the VREF jumper on the module");
     } else if (is_word(command, "reboot")) {
         text_reply(link, "rebooting");
         schedule_reboot(false);

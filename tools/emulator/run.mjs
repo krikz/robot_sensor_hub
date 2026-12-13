@@ -259,6 +259,11 @@ function setChipTemp(celsius) {
   mcu.adc.channelValues[4] = Math.round((volts / 3.3) * 4095);
 }
 setChipTemp(31);
+// --no-adc-reference: модуль YD-RP2040 с незапаянной перемычкой VREF. АЦП без опоры читает полную
+// шкалу на всех каналах, включая датчик кристалла (снято с настоящего модуля).
+if (process.argv.includes('--no-adc-reference')) {
+  mcu.adc.channelValues.fill(4095);
+}
 const buses = [new MuxBus(mcu.i2c[0]), new MuxBus(mcu.i2c[1])];
 const tachs = PIN.fanTach.map((pin) => new Tach(mcu.gpio[pin], simulator.clock));
 const scale = new Hx711(mcu.gpio[PIN.hxData], mcu.gpio[PIN.hxClock], simulator.clock);
