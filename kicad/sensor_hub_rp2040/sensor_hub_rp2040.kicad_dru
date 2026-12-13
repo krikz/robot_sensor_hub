@@ -1,0 +1,7 @@
+(version 1)
+
+# Земляной вывод преобразователя U4 соединяется с заливкой сплошь: между соседними выводами
+# на верхней стороне помещается только одна перемычка теплового барьера, а ток здесь до 1 А.
+(rule "U4 ground pin solid"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('U4') && A.Pad_Number == '2'")
+  (constraint zone_connection solid))

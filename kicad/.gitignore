@@ -6,3 +6,5 @@ fp-info-cache
 _autosave-*
 *.bak
 vector-drafts/
+# отдельные герберы не храним: они лежат в архиве sensor_hub_rp2040-gerbers.zip
+**/export/manufacturing/gerbers/

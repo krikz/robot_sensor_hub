@@ -49,6 +49,24 @@
         "via_drill": 0.3,
         "wire_width": 6,
         "bus_width": 12
+      },
+      {
+        "name": "Input12V",
+        "clearance": 0.5,
+        "track_width": 1.0,
+        "via_diameter": 1.0,
+        "via_drill": 0.5,
+        "wire_width": 6,
+        "bus_width": 12
+      },
+      {
+        "name": "InputGate",
+        "clearance": 0.5,
+        "track_width": 0.25,
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6,
+        "bus_width": 12
       }
     ],
     "netclass_assignments": null,
@@ -67,19 +85,7 @@
       },
       {
         "netclass": "Power",
-        "pattern": "+5V_*"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "+5IN*"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "+5RASP"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "+3V3_TOF"
+        "pattern": "+5V_SENS"
       },
       {
         "netclass": "Power",
@@ -90,24 +96,76 @@
         "pattern": "+V_IO"
       },
       {
+        "netclass": "Power",
+        "pattern": "/+5V_TOF"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/+3V3_TOF"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/+5RASP"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "Net-(D3-A)"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "Net-(J14-Pin_1)"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "Net-(JP1-A)"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "Net-(D4-A)"
+      },
+      {
         "netclass": "Power12V",
         "pattern": "+12V"
       },
       {
-        "netclass": "Power12V",
-        "pattern": "+12V_*"
-      },
-      {
-        "netclass": "Power12V",
-        "pattern": "FAN?_12V"
+        "netclass": "HighVoltage",
+        "pattern": "/DOCK_P"
       },
       {
         "netclass": "HighVoltage",
-        "pattern": "DOCK_*"
+        "pattern": "/DOCK_N"
       },
       {
         "netclass": "HighVoltage",
-        "pattern": "BAT_*"
+        "pattern": "/BAT_P"
+      },
+      {
+        "netclass": "HighVoltage",
+        "pattern": "/BAT_N"
+      },
+      {
+        "netclass": "Input12V",
+        "pattern": "Net-(J13-Pin_1)"
+      },
+      {
+        "netclass": "Input12V",
+        "pattern": "Net-(D1-A)"
+      },
+      {
+        "netclass": "Input12V",
+        "pattern": "/12V_IN"
+      },
+      {
+        "netclass": "InputGate",
+        "pattern": "Net-(D9-A)"
+      },
+      {
+        "netclass": "InputGate",
+        "pattern": "Net-(Q8-B)"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/VUSB"
       }
     ]
   }

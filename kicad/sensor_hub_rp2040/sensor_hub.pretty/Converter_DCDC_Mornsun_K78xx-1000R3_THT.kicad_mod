@@ -20,4 +20,6 @@
   (pad "1" thru_hole rect (at -2.54 0) (size 1.7 2.2) (drill 1.0) (layers "*.Cu" "*.Mask"))
   (pad "2" thru_hole oval (at 0.0 0) (size 1.7 2.2) (drill 1.0) (layers "*.Cu" "*.Mask"))
   (pad "3" thru_hole oval (at 2.54 0) (size 1.7 2.2) (drill 1.0) (layers "*.Cu" "*.Mask"))
+  (model "${KICAD10_3DMODEL_DIR}/Converter_DCDC.3dshapes/Converter_DCDC_RECOM_R-78B-2.0_THT.step"
+    (offset (xyz -2.54 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))
 )

@@ -1,0 +1,140 @@
+Ref,Val,Package,PosX,PosY,Rot,Side
+C1,100uF 35V,CP_Radial_D6.3mm_P2.50mm,115.01,-59.545,0.0,top
+C2,10uF 50V,C_1206_3216Metric,111.4,-64.0,90.0,top
+C3,22uF 25V,C_1206_3216Metric,94.8,-64.0,90.0,top
+C4,100uF 35V,CP_Radial_D6.3mm_P2.50mm,82.625,-64.625,0.0,top
+C5,100n,C_0805_2012Metric,140.4,-85.4,0.0,top
+C6,10uF 25V,C_0805_2012Metric,76.2,-59.0,0.0,top
+C7,10uF 25V,C_0805_2012Metric,74.4,-98.4,90.0,top
+C8,22uF 25V,C_1206_3216Metric,74.4,-93.4,90.0,top
+C9,100n,C_0805_2012Metric,54.0,-74.7,0.0,top
+C10,10uF 25V,C_0805_2012Metric,54.0,-76.9,0.0,top
+C11,100n,C_0805_2012Metric,64.9,-89.0,0.0,top
+C12,10uF 25V,C_0805_2012Metric,64.9,-86.8,0.0,top
+C13,1n,C_0805_2012Metric,132.8,-81.2,0.0,top
+C14,1n,C_0805_2012Metric,141.6,-81.2,0.0,top
+C15,10n,C_0805_2012Metric,118.3,-95.6,0.0,top
+C16,10n,C_0805_2012Metric,118.3,-99.8,0.0,top
+C17,100n,C_0805_2012Metric,118.3,-97.7,0.0,top
+C18,10n,C_0805_2012Metric,125.1,-93.3,0.0,top
+C19,10n,C_0805_2012Metric,133.5,-96.6,90.0,top
+C20,100n,C_0805_2012Metric,117.9,-93.3,0.0,top
+C21,100n,C_0805_2012Metric,132.3,-93.3,0.0,top
+C22,100n,C_0805_2012Metric,128.4,-85.2,0.0,top
+C23,10uF 25V,C_0805_2012Metric,150.3,-94.0,-90.0,top
+C24,10n,C_0805_2012Metric,126.8,-61.45,180.0,top
+D1,B360A,D_SMA,129.199999,-66.7,0.0,top
+D2,SMBJ18A,D_SMB,122.3,-59.3,-90.0,top
+D3,B340A,D_SMA,91.0,-63.6,-90.0,top
+D4,B340A,D_SMA,136.2,-52.6,180.0,top
+D5,SMBJ5.0A,D_SMB,85.4,-58.4,0.0,top
+D6,12V,LED_0805_2012Metric,137.6,-56.0,180.0,top
+D7,5V,LED_0805_2012Metric,75.5,-65.0,0.0,top
+D8,BZT52B16,D_SOD-123,138.7,-61.4,-90.0,top
+D9,BZT52B16,D_SOD-123,127.2,-59.15,180.0,top
+F1,2.5A 16V,Fuse_1812_4532Metric,137.0,-66.7,180.0,top
+F2,1.1A 16V,Fuse_1812_4532Metric,127.8,-52.2,0.0,top
+F3,0.75A 24V,Fuse_1812_4532Metric,76.2,-55.6,180.0,top
+F4,1.1A 16V,Fuse_1812_4532Metric,90.5,-95.2,180.0,top
+J1,TM1,PinHeader_1x04_P2.54mm_Vertical_Block,68.02,-47.48,0.0,top
+J2,TM2,PinHeader_1x04_P2.54mm_Vertical_Block,65.48,-47.48,0.0,top
+J3,TM3,PinHeader_1x04_P2.54mm_Vertical_Block,62.94,-47.48,0.0,top
+J4,TM4,PinHeader_1x04_P2.54mm_Vertical_Block,60.4,-47.48,0.0,top
+J5,TM5,PinHeader_1x04_P2.54mm_Vertical_Block,57.86,-47.48,0.0,top
+J6,TM6,PinHeader_1x04_P2.54mm_Vertical_Block,55.32,-47.48,0.0,top
+J7,TM7,PinHeader_1x04_P2.54mm_Vertical_Block,52.78,-47.48,0.0,top
+J8,TM8,PinHeader_1x04_P2.54mm_Vertical_Block,50.24,-47.48,0.0,top
+J9,Весы,PinHeader_1x04_P2.54mm_Vertical,80.085,-48.75,90.0,top
+J10,Кулер 0,FanPinHeader_1x04_P2.54mm_Vertical,94.69,-48.75,0.0,top
+J11,Кулер 1,FanPinHeader_1x04_P2.54mm_Vertical,109.295,-48.75,0.0,top
+J12,UART,PinHeader_1x04_P2.54mm_Vertical,44.525,-88.755,180.0,top
+J13,12V,"TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",146.125,-62.72,90.0,top
+J14,+5IN,PinHeader_1x02_P2.54mm_Vertical,123.9,-47.48,90.0,top
+J15,IO16,PinHeader_1x03_P2.54mm_Vertical,75.005,-112.25,90.0,top
+J16,IO17,PinHeader_1x03_P2.54mm_Vertical,83.895,-112.25,90.0,top
+J17,IO18,PinHeader_1x03_P2.54mm_Vertical,92.785,-112.25,90.0,top
+J18,IO19,PinHeader_1x03_P2.54mm_Vertical,101.675,-112.25,90.0,top
+J19,IO20,PinHeader_1x03_P2.54mm_Vertical,110.565,-112.25,90.0,top
+J20,IO21,PinHeader_1x03_P2.54mm_Vertical,119.455,-112.25,90.0,top
+J21,IO22,PinHeader_1x03_P2.54mm_Vertical,128.345,-112.25,90.0,top
+J22,ToF1,PinHeader_1x04_P2.54mm_Vertical_Block,50.24,-112.25,180.0,top
+J23,ToF2,PinHeader_1x04_P2.54mm_Vertical_Block,52.78,-112.25,180.0,top
+J24,ToF3,PinHeader_1x04_P2.54mm_Vertical_Block,55.32,-112.25,180.0,top
+J25,ToF4,PinHeader_1x04_P2.54mm_Vertical_Block,57.86,-112.25,180.0,top
+J26,ToF5,PinHeader_1x04_P2.54mm_Vertical_Block,60.4,-112.25,180.0,top
+J27,ToF6,PinHeader_1x04_P2.54mm_Vertical_Block,62.94,-112.25,180.0,top
+J28,ToF7,PinHeader_1x04_P2.54mm_Vertical_Block,65.48,-112.25,180.0,top
+J29,ToF8,PinHeader_1x04_P2.54mm_Vertical_Block,68.02,-112.25,180.0,top
+J30,Док / АКБ,"TerminalBlock_Phoenix_PT-1,5-4-3.5-H_1x04_P3.50mm_Horizontal",146.125,-109.71,90.0,top
+J31,Ток,PinHeader_1x03_P2.54mm_Vertical,141.68,-43.67,0.0,top
+J32,GP4 GP5,PinHeader_1x04_P2.54mm_Vertical,44.525,-62.72,0.0,top
+JP1,+5IN / +5RASP,PinHeader_1x03_P2.54mm_Vertical,131.52,-47.48,90.0,top
+Q1,BSS138,SOT-23,132.8,-75.6,0.0,top
+Q2,BSS138,SOT-23,137.2,-78.2,0.0,top
+Q3,BSS138,SOT-23,141.6,-75.6,0.0,top
+Q4,BSS138,SOT-23,146.0,-78.2,0.0,top
+Q5,BSS138,SOT-23,85.1,-53.6,90.0,top
+Q6,BSS138,SOT-23,51.3,-83.9,180.0,top
+Q7,AO4421,SOIC-8_3.9x4.9mm_P1.27mm,120.8,-66.099999,180.0,top
+Q8,MMBTA92,SOT-23,132.5,-62.0,0.0,top
+R1,4k7,R_0805_2012Metric,133.6,-56.0,0.0,top
+R2,100k,R_0805_2012Metric,144.2,-85.4,180.0,top
+R3,20k,R_0805_2012Metric,136.6,-85.4,0.0,top
+R4,1k,R_0805_2012Metric,75.5,-62.6,0.0,top
+R5,4k7,R_0805_2012Metric,59.3,-74.7,0.0,top
+R6,4k7,R_0805_2012Metric,59.3,-76.9,0.0,top
+R7,10k,R_0805_2012Metric,64.599999,-74.7,0.0,top
+R8,4k7,R_0805_2012Metric,59.6,-89.0,0.0,top
+R9,4k7,R_0805_2012Metric,59.6,-86.8,0.0,top
+R10,10k,R_0805_2012Metric,54.2,-89.0,0.0,top
+R11,10k,R_0805_2012Metric,132.8,-78.9,0.0,top
+R12,100R,R_0805_2012Metric,137.2,-75.0,0.0,top
+R13,100k,R_0805_2012Metric,137.2,-81.4,0.0,top
+R14,100R,R_1206_3216Metric,97.6,-54.7,0.0,top
+R15,10k,R_0805_2012Metric,102.6,-54.7,0.0,top
+R16,10k,R_0805_2012Metric,141.6,-78.9,0.0,top
+R17,100R,R_0805_2012Metric,146.0,-75.0,0.0,top
+R18,100k,R_0805_2012Metric,146.0,-81.4,0.0,top
+R19,100R,R_1206_3216Metric,111.6,-54.7,0.0,top
+R20,10k,R_0805_2012Metric,107.0,-54.7,0.0,top
+R21,220R,R_0805_2012Metric,81.0,-53.2,90.0,top
+R22,10k,R_0805_2012Metric,88.6,-54.0,90.0,top
+R23,10k,R_0805_2012Metric,55.2,-83.9,90.0,top
+R24,220R,R_0805_2012Metric,51.3,-80.6,0.0,top
+R25,220R,R_0805_2012Metric,48.4,-74.2,0.0,top
+R26,220R,R_0805_2012Metric,48.4,-76.4,0.0,top
+R27,330R,R_0805_2012Metric,77.545,-107.35,90.0,top
+R30,330R,R_0805_2012Metric,86.435,-107.35,90.0,top
+R33,330R,R_0805_2012Metric,95.325,-107.35,90.0,top
+R36,330R,R_0805_2012Metric,104.215,-107.35,90.0,top
+R39,330R,R_0805_2012Metric,113.105,-107.35,90.0,top
+R42,330R,R_0805_2012Metric,121.995,-107.35,90.0,top
+R45,330R,R_0805_2012Metric,130.884999,-107.35,90.0,top
+R48,1M,R_1206_3216Metric,137.5,-106.21,180.0,top
+R49,56k,R_0805_2012Metric,121.9,-95.6,0.0,top
+R50,1M,R_1206_3216Metric,137.5,-109.71,180.0,top
+R51,56k,R_0805_2012Metric,121.9,-99.8,0.0,top
+R52,1k,R_0805_2012Metric,121.9,-97.7,0.0,top
+R53,1M,R_1206_3216Metric,137.5,-99.21,180.0,top
+R54,56k,R_0805_2012Metric,128.699999,-93.3,0.0,top
+R55,1M,R_1206_3216Metric,137.5,-102.71,180.0,top
+R56,56k,R_0805_2012Metric,133.5,-100.2,90.0,top
+R57,1k,R_0805_2012Metric,121.5,-93.3,0.0,top
+R58,10k,R_0805_2012Metric,128.4,-83.0,0.0,top
+R59,20k,R_0805_2012Metric,132.4,-85.2,0.0,top
+R60,220k,R_0805_2012Metric,147.3,-85.3,90.0,top
+R61,100k,R_0805_2012Metric,126.8,-63.7,180.0,top
+R62,100k,R_0805_2012Metric,126.8,-56.85,0.0,top
+R63,22k,R_0805_2012Metric,135.6,-58.8,180.0,top
+R64,22k,R_0805_2012Metric,131.699999,-58.8,0.0,top
+RN5,4k7,R_Array_Convex_4x0603,46.66,-102.4,180.0,top
+RN6,4k7,R_Array_Convex_4x0603,46.66,-106.3,180.0,top
+RN7,4k7,R_Array_Convex_4x0603,72.2,-106.3,0.0,top
+RN8,4k7,R_Array_Convex_4x0603,72.2,-102.4,0.0,top
+U1,TCA9548APWR,TSSOP-24_4.4x7.8mm_P0.65mm,59.4,-68.5,180.0,top
+U2,YD-RP2040,YD-RP2040_Socket_2x20_P2.54mm_RowSpacing17.78mm,123.9,-80.5,-90.0,top
+U3,TCA9548APWR,TSSOP-24_4.4x7.8mm_P0.65mm,59.4,-95.2,0.0,top
+U4,K7805-1000R3,Converter_DCDC_Mornsun_K78xx-1000R3_THT,102.945,-63.99,180.0,top
+U5,LDL1117S33R,SOT-223-3_TabPin2,81.0,-96.0,0.0,top
+U6,MCP6002-xSN,SOIC-8_3.9x4.9mm_P1.27mm,128.3,-97.6,0.0,top
+U7,TPS2553DBVR,SOT-23-6,146.44,-94.3,90.0,top

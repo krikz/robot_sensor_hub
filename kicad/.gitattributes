@@ -11,3 +11,6 @@ fp-lib-table text eol=lf
 *.png binary
 *.zip binary
 *.step binary
+*.csv text eol=lf
+*.json text eol=lf
+*.md text eol=lf
