@@ -273,8 +273,9 @@ def _parse_status(payload: bytes) -> Status:
 def _parse_temps(payload: bytes) -> Temps:
     fields = _exact(_TEMPS, payload, "Temps")
     mask = fields[0]
-    raw_temps = fields[1 : 1 + TEMP_CHANNELS]
-    raw_humidity = fields[1 + TEMP_CHANNELS :]
+    humidity_start = 1 + TEMP_CHANNELS
+    raw_temps = fields[1:humidity_start]
+    raw_humidity = fields[humidity_start:]
     temps: List[Optional[float]] = []
     humidity: List[Optional[float]] = []
     for index in range(TEMP_CHANNELS):
