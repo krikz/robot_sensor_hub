@@ -1,0 +1,14 @@
+{
+  "name": "sensor-hub-emulator",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Прогон прошивки платы датчиков в эмуляторе RP2040 (rp2040js), без железа",
+  "type": "module",
+  "scripts": {
+    "bootrom": "node fetch-bootrom.mjs",
+    "start": "node run.mjs"
+  },
+  "dependencies": {
+    "rp2040js": "1.4.3"
+  }
+}
