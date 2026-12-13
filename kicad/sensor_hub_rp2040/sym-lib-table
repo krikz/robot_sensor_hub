@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "sensor_hub")(type "KiCad")(uri "${KIPRJMOD}/sensor_hub.kicad_sym")(options "")(descr "Sensor hub RP2040: project symbols"))
+)

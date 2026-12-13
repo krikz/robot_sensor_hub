@@ -1,0 +1,88 @@
+﻿References,Quantity,Value,Footprint,Manufacturer,MPN,Populate,Note
+"C1,C4",2,100uF 35V,Capacitor_THT:CP_Radial_D6.3mm_P2.50mm,Panasonic,EEU-FR1V101,yes,"Электролит 100 мкФ 35 В, D6.3, шаг 2.5"
+C2,1,10uF 50V,Capacitor_SMD:C_1206_3216Metric,Samsung Electro-Mechanics,CL31A106KBHNNNE,yes,
+"C3,C8",2,22uF 25V,Capacitor_SMD:C_1206_3216Metric,Samsung Electro-Mechanics,CL31A226KAHNNNE,yes,
+"C5,C9,C11,C17,C20,C21,C22",7,100n,Capacitor_SMD:C_0805_2012Metric,Samsung Electro-Mechanics,CL21B104KBCNNNC,yes,
+"C6,C7,C10,C12,C23",5,10uF 25V,Capacitor_SMD:C_0805_2012Metric,Samsung Electro-Mechanics,CL21A106KAYNNNE,yes,
+"C13,C14",2,1n,Capacitor_SMD:C_0805_2012Metric,Samsung Electro-Mechanics,CL21B102KBANNNC,yes,
+"C15,C16,C18,C19,C24",5,10n,Capacitor_SMD:C_0805_2012Metric,Samsung Electro-Mechanics,CL21B103KBANNNC,yes,
+D1,1,B360A,Diode_SMD:D_SMA,Diodes Incorporated,B360A-13-F,yes,Шоттки 3 А 60 В в SMA: защита от переполюсовки до 60 В
+D2,1,SMBJ18A,Diode_SMD:D_SMB,Littelfuse,SMBJ18A,yes,TVS 18 В однонаправленный: всплески на шине после ключа Q7
+D3,1,B340A,Diode_SMD:D_SMA,Diodes Incorporated,B340A-13-F,yes,Развязка выхода преобразователя от внешних 5 В
+D4,1,B340A,Diode_SMD:D_SMA,Diodes Incorporated,B340A-13-F,yes,Внешние 5 В не подпитываются с платы
+D5,1,SMBJ5.0A,Diode_SMD:D_SMB,Littelfuse,SMBJ5.0A,yes,TVS 5 В однонаправленный
+D6,1,12V,LED_SMD:LED_0805_2012Metric,Kingbright,KP-2012SGC,yes,Зелёный: есть 12 В
+D7,1,5V,LED_SMD:LED_0805_2012Metric,Kingbright,KP-2012SGC,yes,Зелёный: есть 5 В
+D8,1,BZT52B16,Diode_SMD:D_SOD-123,Vishay,BZT52B16-E3-08,yes,Стабилитрон 16 В 2 % в SOD-123 (любой BZT52B16): задаёт порог отключения около 17 В
+D9,1,BZT52B16,Diode_SMD:D_SOD-123,Vishay,BZT52B16-E3-08,yes,Стабилитрон 16 В: ограничивает напряжение затвор-исток Q7
+F1,1,2.5A 16V,Fuse:Fuse_1812_4532Metric,Bourns,MF-MSMF250/16X-2,yes,Стоит до ключа Q7: при перенапряжении ток через него не идёт
+F2,1,1.1A 16V,Fuse:Fuse_1812_4532Metric,Bourns,MF-MSMF110/16-2,yes,
+F3,1,0.75A 24V,Fuse:Fuse_1812_4532Metric,Bourns,MF-MSMF075/24-2,yes,"Датчики температуры, весы, датчик тока, 5 В свободных GPIO"
+F4,1,1.1A 16V,Fuse:Fuse_1812_4532Metric,Bourns,MF-MSMF110/16-2,yes,Питание дальномеров
+J1,1,TM1,sensor_hub:PinHeader_1x04_P2.54mm_Vertical_Block,Connfly,DS1021-1x4SF11-B,yes,"Штыри PLS-4, шаг 2.54: 1 = +, 2 = G, 3 = SC, 4 = SD"
+J2,1,TM2,sensor_hub:PinHeader_1x04_P2.54mm_Vertical_Block,Connfly,DS1021-1x4SF11-B,yes,"Штыри PLS-4, шаг 2.54: 1 = +, 2 = G, 3 = SC, 4 = SD"
+J3,1,TM3,sensor_hub:PinHeader_1x04_P2.54mm_Vertical_Block,Connfly,DS1021-1x4SF11-B,yes,"Штыри PLS-4, шаг 2.54: 1 = +, 2 = G, 3 = SC, 4 = SD"
+J4,1,TM4,sensor_hub:PinHeader_1x04_P2.54mm_Vertical_Block,Connfly,DS1021-1x4SF11-B,yes,"Штыри PLS-4, шаг 2.54: 1 = +, 2 = G, 3 = SC, 4 = SD"
+J5,1,TM5,sensor_hub:PinHeader_1x04_P2.54mm_Vertical_Block,Connfly,DS1021-1x4SF11-B,yes,"Штыри PLS-4, шаг 2.54: 1 = +, 2 = G, 3 = SC, 4 = SD"
+J6,1,TM6,sensor_hub:PinHeader_1x04_P2.54mm_Vertical_Block,Connfly,DS1021-1x4SF11-B,yes,"Штыри PLS-4, шаг 2.54: 1 = +, 2 = G, 3 = SC, 4 = SD"
+J7,1,TM7,sensor_hub:PinHeader_1x04_P2.54mm_Vertical_Block,Connfly,DS1021-1x4SF11-B,yes,"Штыри PLS-4, шаг 2.54: 1 = +, 2 = G, 3 = SC, 4 = SD"
+J8,1,TM8,sensor_hub:PinHeader_1x04_P2.54mm_Vertical_Block,Connfly,DS1021-1x4SF11-B,yes,"Штыри PLS-4, шаг 2.54: 1 = +, 2 = G, 3 = SC, 4 = SD"
+J9,1,Весы,Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical,Connfly,DS1021-1x4SF11-B,yes,"Штыри PLS-4: 1 = 5V, 2 = SCK, 3 = DT, 4 = G"
+J10,1,Кулер 0,Connector:FanPinHeader_1x04_P2.54mm_Vertical,Molex,47053-1000,yes,"Разъём кулера 4 pin с ключом (KF2510-4A / WF-4): 1 = G, 2 = 12V, 3 = TH, 4 = PWM"
+J11,1,Кулер 1,Connector:FanPinHeader_1x04_P2.54mm_Vertical,Molex,47053-1000,yes,"Разъём кулера 4 pin с ключом (KF2510-4A / WF-4): 1 = G, 2 = 12V, 3 = TH, 4 = PWM"
+J12,1,UART,Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical,Connfly,DS1021-1x4SF11-B,yes,"Штыри PLS-4: 1 = +5 (в JP1, +5RASP), 2 = G, 3 = RX (вход платы), 4 = TX (выход платы)"
+J13,1,12V,"TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",Phoenix Contact,1715721,yes,"MKDS 1,5/2-5,08; подойдёт KF301-2P / DG301-5.0-02P. Вывод 1 = +12 В"
+J14,1,+5IN,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,Connfly,DS1021-1x2SF11-B,yes,"Штыри PLS-2, шаг 2.54. Вывод 1 = +5 В"
+J15,1,IO16,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,Connfly,DS1021-1x3SF11-B,yes,"Штыри PLS-3: 1 = +, 2 = s, 3 = -"
+J16,1,IO17,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,Connfly,DS1021-1x3SF11-B,yes,"Штыри PLS-3: 1 = +, 2 = s, 3 = -"
+J17,1,IO18,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,Connfly,DS1021-1x3SF11-B,yes,"Штыри PLS-3: 1 = +, 2 = s, 3 = -"
+J18,1,IO19,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,Connfly,DS1021-1x3SF11-B,yes,"Штыри PLS-3: 1 = +, 2 = s, 3 = -"
+J19,1,IO20,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,Connfly,DS1021-1x3SF11-B,yes,"Штыри PLS-3: 1 = +, 2 = s, 3 = -"
+J20,1,IO21,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,Connfly,DS1021-1x3SF11-B,yes,"Штыри PLS-3: 1 = +, 2 = s, 3 = -"
+J21,1,IO22,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,Connfly,DS1021-1x3SF11-B,yes,"Штыри PLS-3: 1 = +, 2 = s, 3 = -"
+J22,1,ToF1,sensor_hub:PinHeader_1x04_P2.54mm_Vertical_Block,Connfly,DS1021-1x4SF11-B,yes,"Штыри PLS-4, шаг 2.54: 1 = +, 2 = G, 3 = SC, 4 = SD"
+J23,1,ToF2,sensor_hub:PinHeader_1x04_P2.54mm_Vertical_Block,Connfly,DS1021-1x4SF11-B,yes,"Штыри PLS-4, шаг 2.54: 1 = +, 2 = G, 3 = SC, 4 = SD"
+J24,1,ToF3,sensor_hub:PinHeader_1x04_P2.54mm_Vertical_Block,Connfly,DS1021-1x4SF11-B,yes,"Штыри PLS-4, шаг 2.54: 1 = +, 2 = G, 3 = SC, 4 = SD"
+J25,1,ToF4,sensor_hub:PinHeader_1x04_P2.54mm_Vertical_Block,Connfly,DS1021-1x4SF11-B,yes,"Штыри PLS-4, шаг 2.54: 1 = +, 2 = G, 3 = SC, 4 = SD"
+J26,1,ToF5,sensor_hub:PinHeader_1x04_P2.54mm_Vertical_Block,Connfly,DS1021-1x4SF11-B,yes,"Штыри PLS-4, шаг 2.54: 1 = +, 2 = G, 3 = SC, 4 = SD"
+J27,1,ToF6,sensor_hub:PinHeader_1x04_P2.54mm_Vertical_Block,Connfly,DS1021-1x4SF11-B,yes,"Штыри PLS-4, шаг 2.54: 1 = +, 2 = G, 3 = SC, 4 = SD"
+J28,1,ToF7,sensor_hub:PinHeader_1x04_P2.54mm_Vertical_Block,Connfly,DS1021-1x4SF11-B,yes,"Штыри PLS-4, шаг 2.54: 1 = +, 2 = G, 3 = SC, 4 = SD"
+J29,1,ToF8,sensor_hub:PinHeader_1x04_P2.54mm_Vertical_Block,Connfly,DS1021-1x4SF11-B,yes,"Штыри PLS-4, шаг 2.54: 1 = +, 2 = G, 3 = SC, 4 = SD"
+J30,1,Док / АКБ,"TerminalBlock_Phoenix:TerminalBlock_Phoenix_PT-1,5-4-3.5-H_1x04_P3.50mm_Horizontal",Phoenix Contact,1984633,yes,"PT 1,5/4-3,5-H; подойдёт KF350-4P. 1 = ДОК+, 2 = ДОК−, 3 = АКБ+, 4 = АКБ−"
+J31,1,Ток,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,Connfly,DS1021-1x3SF11-B,yes,"Штыри PLS-3: 1 = +5 В, 2 = S (выход датчика), 3 = G"
+J32,1,GP4 GP5,Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical,Connfly,DS1021-1x4SF11-B,yes,"Штыри PLS-4: 1 = 3V3, 2 = G, 3 = GP5, 4 = GP4"
+JP1,1,+5IN / +5RASP,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,Connfly,DS1021-1x3SF11-B,yes,"Штыри PLS-3 + джампер 2.54: 1-2 = +5IN, 2-3 = +5RASP, без джампера = только от 12 В"
+"Q1,Q3",2,BSS138,Package_TO_SOT_SMD:SOT-23,onsemi,BSS138,yes,"N-канал 50 В, порог до 1,5 В: развязка тахо от 12 В"
+"Q2,Q4",2,BSS138,Package_TO_SOT_SMD:SOT-23,onsemi,BSS138,yes,Открытый сток на линию PWM кулера; логика инверсная
+"Q5,Q6",2,BSS138,Package_TO_SOT_SMD:SOT-23,onsemi,BSS138,yes,Развязка входа: 5 В и даже 12 В на разъёме не доходят до контроллера
+Q7,1,AO4421,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,Alpha & Omega Semiconductor,AO4421,yes,"P-канал 60 В, 6,2 А, не больше 50 мОм при 4,5 В, SO-8 (выводы 1-3 исток, 4 затвор, 5-8 сток)"
+Q8,1,MMBTA92,Package_TO_SOT_SMD:SOT-23,onsemi,MMBTA92,yes,PNP 300 В: при входе выше порога замыкает затвор Q7 на исток
+"R1,R5,R6,R8,R9",5,4k7,Resistor_SMD:R_0805_2012Metric,Yageo,RC0805FR-074K7L,yes,
+"R2,R13,R18,R61,R62",5,100k,Resistor_SMD:R_0805_2012Metric,Yageo,RC0805FR-07100KL,yes,
+"R3,R59",2,20k,Resistor_SMD:R_0805_2012Metric,Yageo,RC0805FR-0720KL,yes,
+"R4,R52,R57",3,1k,Resistor_SMD:R_0805_2012Metric,Yageo,RC0805FR-071KL,yes,
+"R7,R10,R11,R15,R16,R20,R22,R23,R58",9,10k,Resistor_SMD:R_0805_2012Metric,Yageo,RC0805FR-0710KL,yes,
+"R12,R17",2,100R,Resistor_SMD:R_0805_2012Metric,Yageo,RC0805FR-07100RL,yes,
+"R14,R19",2,100R,Resistor_SMD:R_1206_3216Metric,Yageo,RC1206FR-07100RL,yes,
+"R21,R24,R25,R26",4,220R,Resistor_SMD:R_0805_2012Metric,Yageo,RC0805FR-07220RL,yes,
+"R27,R30,R33,R36,R39,R42,R45",7,330R,Resistor_SMD:R_0805_2012Metric,Yageo,RC0805FR-07330RL,yes,
+"R48,R50,R53,R55",4,1M,Resistor_SMD:R_1206_3216Metric,Yageo,RC1206FR-071ML,yes,
+"R49,R51,R54,R56",4,56k,Resistor_SMD:R_0805_2012Metric,Yageo,RC0805FR-0756KL,yes,
+R60,1,220k,Resistor_SMD:R_0805_2012Metric,Yageo,RC0805FR-07220KL,yes,
+"R63,R64",2,22k,Resistor_SMD:R_0805_2012Metric,Yageo,RC0805FR-0722KL,yes,
+RN5,1,4k7,Resistor_SMD:R_Array_Convex_4x0603,Bourns,CAY16-472J4LF,yes,"Сборка 4 резисторов 0603 (1206): подтяжки четырёх линий портов, выводы 1-4 — SD1, SD2, SC3, SD3"
+RN6,1,4k7,Resistor_SMD:R_Array_Convex_4x0603,Bourns,CAY16-472J4LF,yes,"Сборка 4 резисторов 0603 (1206): подтяжки четырёх линий портов, выводы 1-4 — SC2, SC0, SC1, SD0"
+RN7,1,4k7,Resistor_SMD:R_Array_Convex_4x0603,Bourns,CAY16-472J4LF,yes,"Сборка 4 резисторов 0603 (1206): подтяжки четырёх линий портов, выводы 1-4 — SD7, SC6, SC7, SC5"
+RN8,1,4k7,Resistor_SMD:R_Array_Convex_4x0603,Bourns,CAY16-472J4LF,yes,"Сборка 4 резисторов 0603 (1206): подтяжки четырёх линий портов, выводы 1-4 — SD4, SC4, SD5, SD6"
+"U1,U3",2,TCA9548APWR,Package_SO:TSSOP-24_4.4x7.8mm_P0.65mm,Texas Instruments,TCA9548APWR,yes,"Адрес 0x70 (A0-A2 на земле); шины разные, поэтому адреса совпадают"
+U2,1,YD-RP2040,sensor_hub:YD-RP2040_Socket_2x20_P2.54mm_RowSpacing17.78mm,VCC-GND Studio,YD-RP2040,yes,"Чёрная плата RP2040, USB-C, RGB на GP23. Ставить на два гнезда PBS-20"
+U4,1,K7805-1000R3,sensor_hub:Converter_DCDC_Mornsun_K78xx-1000R3_THT,Mornsun,K7805-1000R3,yes,"5 В 1 А, вход 8-36 В; в те же отверстия встаёт K7805-500R3 (0,5 А)"
+U5,1,LDL1117S33R,Package_TO_SOT_SMD:SOT-223-3_TabPin2,STMicroelectronics,LDL1117S33R,yes,"3,3 В для дальномеров; замена AMS1117-3.3 (тогда C8 — тантал 22 мкФ). Можно не ставить, если модули питаются от 5 В"
+U6,1,MCP6002-xSN,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,Microchip,MCP6002-I/SN,yes,"Сдвоенный rail-to-rail ОУ, питание 3,3 В: выход не выше 3,3 В"
+U7,1,TPS2553DBVR,Package_TO_SOT_SMD:SOT-23-6,Texas Instruments,TPS2553DBVR,yes,"Ограничитель тока 75 мА...1,7 А, включение высоким уровнем (не TPS2552). Порог задаёт R60"
+"R28,R31,R34,R37,R40,R43,R46",7,DNP,Resistor_SMD:R_0805_2012Metric,,,DNP,"Подтяжка к + (ставить по надобности: термистор, кнопка, открытый коллектор)"
+"R29,R32,R35,R38,R41,R44,R47",7,DNP,Resistor_SMD:R_0805_2012Metric,,,DNP,Подтяжка к земле / нижнее плечо делителя (ставить по надобности)
+RN1,1,10k,Resistor_SMD:R_Array_Convex_4x0603,Bourns,CAY16-103J4LF,DNP,"Сборка 4 резисторов 0603 (1206): подтяжки четырёх линий портов, выводы 1-4 — SC2, SC0, SC1, SD0"
+RN2,1,10k,Resistor_SMD:R_Array_Convex_4x0603,Bourns,CAY16-103J4LF,DNP,"Сборка 4 резисторов 0603 (1206): подтяжки четырёх линий портов, выводы 1-4 — SD1, SD2, SC3, SD3"
+RN3,1,10k,Resistor_SMD:R_Array_Convex_4x0603,Bourns,CAY16-103J4LF,DNP,"Сборка 4 резисторов 0603 (1206): подтяжки четырёх линий портов, выводы 1-4 — SD7, SC6, SC7, SC5"
+RN4,1,10k,Resistor_SMD:R_Array_Convex_4x0603,Bourns,CAY16-103J4LF,DNP,"Сборка 4 резисторов 0603 (1206): подтяжки четырёх линий портов, выводы 1-4 — SD4, SC4, SD5, SD6"

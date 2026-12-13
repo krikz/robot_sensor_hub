@@ -1,0 +1,172 @@
+{
+  "board": {
+    "design_settings": {
+      "rules": {
+        "min_clearance": 0.2,
+        "min_track_width": 0.2,
+        "min_via_diameter": 0.6,
+        "min_through_hole_diameter": 0.3,
+        "min_via_annular_width": 0.13,
+        "min_copper_edge_clearance": 0.5,
+        "min_hole_clearance": 0.25
+      }
+    }
+  },
+  "net_settings": {
+    "classes": [
+      {
+        "name": "Default",
+        "clearance": 0.2,
+        "track_width": 0.25,
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6,
+        "bus_width": 12
+      },
+      {
+        "name": "Power",
+        "clearance": 0.2,
+        "track_width": 0.6,
+        "via_diameter": 0.8,
+        "via_drill": 0.4,
+        "wire_width": 6,
+        "bus_width": 12
+      },
+      {
+        "name": "Power12V",
+        "clearance": 0.3,
+        "track_width": 1.0,
+        "via_diameter": 1.0,
+        "via_drill": 0.5,
+        "wire_width": 6,
+        "bus_width": 12
+      },
+      {
+        "name": "HighVoltage",
+        "clearance": 0.8,
+        "track_width": 0.3,
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6,
+        "bus_width": 12
+      },
+      {
+        "name": "Input12V",
+        "clearance": 0.5,
+        "track_width": 1.0,
+        "via_diameter": 1.0,
+        "via_drill": 0.5,
+        "wire_width": 6,
+        "bus_width": 12
+      },
+      {
+        "name": "InputGate",
+        "clearance": 0.5,
+        "track_width": 0.25,
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6,
+        "bus_width": 12
+      }
+    ],
+    "netclass_assignments": null,
+    "netclass_patterns": [
+      {
+        "netclass": "Power",
+        "pattern": "GND"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+5V"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+3V3"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+5V_SENS"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+V_TOF"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+V_IO"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/+5V_TOF"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/+3V3_TOF"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/+5RASP"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "Net-(D3-A)"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "Net-(J14-Pin_1)"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "Net-(JP1-A)"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "Net-(D4-A)"
+      },
+      {
+        "netclass": "Power12V",
+        "pattern": "+12V"
+      },
+      {
+        "netclass": "HighVoltage",
+        "pattern": "/DOCK_P"
+      },
+      {
+        "netclass": "HighVoltage",
+        "pattern": "/DOCK_N"
+      },
+      {
+        "netclass": "HighVoltage",
+        "pattern": "/BAT_P"
+      },
+      {
+        "netclass": "HighVoltage",
+        "pattern": "/BAT_N"
+      },
+      {
+        "netclass": "Input12V",
+        "pattern": "Net-(J13-Pin_1)"
+      },
+      {
+        "netclass": "Input12V",
+        "pattern": "Net-(D1-A)"
+      },
+      {
+        "netclass": "Input12V",
+        "pattern": "/12V_IN"
+      },
+      {
+        "netclass": "InputGate",
+        "pattern": "Net-(D9-A)"
+      },
+      {
+        "netclass": "InputGate",
+        "pattern": "Net-(Q8-B)"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/VUSB"
+      }
+    ]
+  }
+}
