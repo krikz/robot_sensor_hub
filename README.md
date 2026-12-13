@@ -1,187 +1,133 @@
-# Robot Sensor Hub - Документация v2.1
+# robot_sensor_hub
 
-## 📋 Описание проекта
+Плата датчиков робота РОББОКС на модуле **YD-RP2040**: температуры в корпусе, два кулера,
+напряжение батареи и контактов дока, ток, весы и разъёмы под дальномеры. Плата сама держит
+обороты кулеров по температуре и шлёт хосту (Sound Pi) поток коротких двоичных кадров по USB.
+micro-ROS на плате нет: на хосте поток читает обычная нода ROS 2.
 
-**Robot Sensor Hub** - система на базе ESP32 для сбора данных с датчиков и управления устройствами через **request-response протокол** для интеграции с Raspberry Pi и ROS.
+| Что | Где |
+|---|---|
+| Прошивка (PlatformIO, ядро arduino-pico) | `src/` |
+| Протокол: кадры, сообщения, команды | [`docs/protocol.md`](docs/protocol.md) |
+| Сторона хоста: разбор протокола на Python, просмотр потока | `host/rsh/` |
+| Проверки без железа: эмулятор RP2040 с «платой» вокруг модуля | `tools/emulator/`, `host/tests/` |
+| Схема и плата KiCad | `kicad/sensor_hub_rp2040/` |
 
-## 🎯 Возможности
+## Состояние
 
-- 8× AHT30 датчиков (температура/влажность через TCA9548A)
-- 1× HX711 (вес)
-- 2× вентилятора (PWM + тахометр)
-- **Конфигурация через targets** (как в ELRS)
-- Request-response протокол через Serial
-- Python клиент для Raspberry Pi
-- Готово для интеграции с ROS
+Прошивка 3.0.0, протокол 1. Собирается, проходит 69 проверок: 45 на разбор протокола и 24
+сценария на собранной прошивке в эмуляторе RP2040.
 
-## 🎨 Система Targets
+**На настоящем железе прошивка не проверялась** — ни на голом модуле, ни на плате хаба.
+Драйверы AHT30, HX711, тахометров и АЦП проверены только против моделей в эмуляторе.
+Драйвера дальномеров VL53L5CX ещё нет: кадры дальномеров идут только в имитации. Настройки
+(закон кулеров, периоды, ноль весов) живут до перезапуска.
 
-Targets позволяют настроить какие датчики и на каких портах используются.
+## Прошить модуль
 
-### Доступные targets:
+Нужен файл `firmware.uf2` — из своей сборки (`.pio/build/yd_rp2040/firmware.uf2`) или из
+артефактов сборки на GitHub.
 
-**`default`** - 2 AHT30 + HX711 + 2 вентилятора
-```bash
-pio run -e default -t upload
-```
+1. Зажать на модуле кнопку **BOOT** и подключить его кабелем USB к компьютеру. Кнопку отпустить.
+2. Появится диск **RPI-RP2**. Скопировать на него `firmware.uf2`.
+3. Диск пропадёт, модуль перезапустится с новой прошивкой и появится как последовательный порт.
 
-**`full`** - 8 AHT30 + HX711 + 2 вентилятора
-```bash
-pio run -e full -t upload
-```
+Обновить уже прошитый модуль можно без кнопки: `python -m rsh.monitor <порт> --bootloader`
+переводит его в загрузчик, дальше — тот же диск RPI-RP2.
 
-### Создание своего target:
-
-1. Скопируйте `src/targets/default.h` в `src/targets/my_config.h`
-2. Измените настройки:
-```c
-// Включить/выключить AHT30 на каналах
-#define AHT30_CHANNEL_0 1  // 1=включен, 0=выключен
-#define AHT30_CHANNEL_1 0
-...
-
-// Изменить GPIO пины
-#define FAN0_PWM_PIN 25
-#define HX711_DOUT_PIN 4
-```
-
-3. Добавьте в `platformio.ini`:
-```ini
-[env:my_config]
-platform = ${common.platform}
-board = ${common.board}
-framework = ${common.framework}
-build_flags = -DUSE_TARGET_my_config
-```
-
-4. Прошивка: `pio run -e my_config -t upload`
-
-См. `src/targets/README.md` для деталей.
-
-## 📡 Протокол
-
-### Запросы (RPi → ESP32)
-```
-0                # Список датчиков
-1,TYPE,ID        # Читать датчик
-2,FAN_ID,SPEED   # Управление вентилятором (0.0-1.0)
-3                # Тарировать весы
-4                # Все данные
-5                # Версия прошивки
-```
-
-### Ответы (ESP32 → RPi)
-JSON формат:
-```json
-{"status":0,"sensors":[...]}
-{"status":0,"type":0,"id":0,"data":[...]}
-{"status":0,"version":{"firmware":"2.1.0","project":"Robot Sensor Hub",...}}
-```
-
-Коды: 0=OK, 1=ERROR, 2=INVALID_CMD, 3=INVALID_PARAM
-
-Типы устройств: 0=AHT30, 1=HX711, 2=FAN
-
-Типы данных: 1=Temp(°C), 2=Humidity(%), 3=Weight(g), 4=Speed, 5=RPM
-
-## 🔌 Подключение (по умолчанию)
+Проверить, что модуль жив:
 
 ```
-I2C: SDA→GPIO21, SCL→GPIO22
-HX711: DAT→GPIO18, CLK→GPIO19
-FAN0: PWM→GPIO13, TACHO→GPIO15
-FAN1: PWM→GPIO14, TACHO→GPIO16
+cd host
+python -m pip install pyserial
+python -m rsh.monitor COM7              # Windows
+python -m rsh.monitor /dev/ttyACM0      # Linux
 ```
 
-*Пины настраиваются в target файлах*
+## Голый модуль и имитация
 
-## 🚀 Быстрый старт
+Модуль без платы хаба определяет это сам (не отвечают мультиплексоры I2C) и честно
+сообщает: датчиков нет, напряжения не измеряются. Настоящее на нём — температура кристалла
+и время работы.
 
-```bash
-pip install platformio
-git clone https://github.com/krikz/robot_sensor_hub.git
-cd robot_sensor_hub
+Чтобы отлаживать весь стек, пока плату делают, есть имитация: восемь температур, обороты
+кулеров, батарея 36–42 В с постановкой в док и зарядкой, весы, восемь дальномеров.
+Включается одним из способов:
 
-# Прошивка с default конфигурацией
-pio run -e default -t upload
+- командой с хоста (`python -m rsh.monitor <порт> --sim on --speed 10`);
+- строкой `sim on` в любом терминале;
+- долгим, полторы секунды, нажатием кнопки **USR** на модуле — только на голом модуле.
 
-# Или с full конфигурацией (все 8 датчиков)
-pio run -e full -t upload
+В каждом сообщении о состоянии стоит признак имитации; подмешать выдуманные данные к
+настоящим незаметно нельзя. Подробности — в [`docs/protocol.md`](docs/protocol.md#имитация).
 
-# Python клиент
-python3 sensor_client.py /dev/ttyUSB0
-```
+## Светодиоды модуля
 
-## 🔄 Обновление прошивки
+Синий (GP25) мигает всегда; цветной (GP23) повторяет его цветом — на части модулей он
+подключается перемычкой «RGB» на самом модуле.
 
-Используйте встроенный bootloader ESP32 для безопасного обновления:
+| Мигание | Цвет | Состояние |
+|---|---|---|
+| короткая вспышка раз в 2 с | синий | хоста нет |
+| ровно раз в секунду | зелёный | хост на связи |
+| двойная вспышка раз в секунду | фиолетовый | имитация датчиков |
+| часто, 5 раз в секунду | красный | ошибка: смотреть `errors` в `Status` |
 
-```bash
-# Собрать прошивку
-pio run -e default
+## Терминал вместо хоста
 
-# Обновить ESP32
-python3 firmware_update.py /dev/ttyUSB0 .pio/build/default/firmware.bin
-```
-
-См. `FIRMWARE_UPDATE.md` для деталей.
-
-## 🐍 Python API
-
-```python
-from sensor_client import SensorHubClient
-
-client = SensorHubClient('/dev/ttyUSB0', 115200)
-version = client.get_version()
-sensors = client.get_sensors()
-data = client.read_sensor(0, 0)
-client.set_fan_speed(0, 0.75)
-all_data = client.get_all_data()
-client.close()
-```
-
-## 🤖 ROS интеграция
-
-```python
-import rclpy
-from rclpy.node import Node
-from sensor_client import SensorHubClient
-
-class SensorHubNode(Node):
-    def __init__(self):
-        super().__init__('sensor_hub_node')
-        self.client = SensorHubClient('/dev/ttyUSB0')
-        self.timer = self.create_timer(1.0, self.read_sensors)
-    
-    def read_sensors(self):
-        data = self.client.get_all_data()
-        # Публикация в ROS топики...
-```
-
-## 📦 Структура
+Плата понимает и текст — в мониторе порта PlatformIO, PuTTY или любом другом терминале
+(115200 для UART, для USB скорость не важна):
 
 ```
-robot_sensor_hub/
-├── platformio.ini          # Конфигурация targets
-├── src/
-│   ├── target.h           # Выбор target
-│   ├── targets/           # Target конфигурации
-│   │   ├── default.h      # Стандартная
-│   │   ├── full_config.h  # Полная
-│   │   └── README.md      # Документация
-│   ├── main.cpp           # Request-response protocol
-│   └── sensors/           # Драйверы (используют target.h)
-└── sensor_client.py       # Python client для RPi
+help                     список команд
+info                     версия, плата, режим
+text                     строка состояния раз в секунду; bin - вернуть кадры
+sim on 10                имитация с ускорением времени в 10 раз; sim off
+fan 0 40                 кулер 0 на 40 %; fan all auto - вернуть автоматику
+tare                     ноль весов
+boot                     в загрузчик UF2
 ```
 
-## 🔧 Troubleshooting
+## Сборка
 
-- **Датчики не находятся**: Проверьте target config и I2C GPIO
-- **Вентиляторы не работают**: Проверьте PWM GPIO в target
-- **Permission denied**: `sudo usermod -a -G dialout $USER`
+```
+pio run                  # .pio/build/yd_rp2040/firmware.uf2
+```
 
----
+Нужен PlatformIO Core 6. Первая сборка скачивает платформу и ядро arduino-pico — около 1,5 ГБ,
+это долго. Платформа закреплена коммитом в `platformio.ini`.
 
-**v2.1** - Targets + Request-response | **v2.0** - PlatformIO | **v1.0** - ESP-IDF+ROS
+## Проверки
 
-*Автор: krikz | Apache 2.0*
+```
+cd tools/emulator && npm install && npm run bootrom      # один раз: эмулятор и загрузчик RP2040
+cd host && python -m pytest                              # всё: около 7 минут
+cd host && python -m pytest -m "not emulator"            # только разбор протокола: секунда
+```
+
+Сценарии в `host/tests/test_firmware_emulated.py` запускают собранный `firmware.uf2` в
+эмуляторе [rp2040js](https://github.com/wokwi/rp2040js). «Плату» вокруг модуля изображает
+`tools/emulator/run.mjs`: мультиплексоры с датчиками AHT30, входы АЦП, тахометры, весы HX711,
+кнопка. USB и UART модуля выведены на TCP-порты, поэтому тот же `rsh.monitor` работает с
+эмулятором: `python -m rsh.monitor socket://127.0.0.1:4001`.
+
+Без node, пакетов эмулятора или собранной прошивки сценарии пропускаются, остаются проверки протокола.
+
+## Выводы модуля
+
+Полная таблица с коэффициентами делителей — `src/board/yd_rp2040_hub.h`.
+
+| GPIO | Назначение |
+|---|---|
+| GP0, GP1 | кулер 1: ШИМ, тахометр |
+| GP2, GP3 | кулер 0: ШИМ, тахометр |
+| GP4, GP5 | свободный разъём «ПОРТ» |
+| GP6, GP7 | весы HX711: данные, такт |
+| GP8, GP9 | UART: передача, приём |
+| GP10, GP11 | сброс мультиплексоров: датчики температуры, дальномеры |
+| GP12, GP13 | I2C0: мультиплексор датчиков температуры AHT30 |
+| GP14, GP15 | I2C1: мультиплексор дальномеров |
+| GP16…GP22 | свободные |
+| GP23, GP24, GP25 | на модуле: цветной светодиод, кнопка USR, синий светодиод |
+| GP26, GP27 | АЦП: контакты дока, батарея |
+| GP28, GP29 | АЦП: датчик тока, клемма 12 В |
