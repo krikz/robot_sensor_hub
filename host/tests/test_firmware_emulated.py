@@ -5,6 +5,7 @@ AHT30, входы АЦП, тахометры, весы HX711, кнопка. На
 электрическая часть и драйверы на железе остаются непроверенными.
 """
 
+import re
 import time
 from collections import Counter
 
@@ -17,8 +18,8 @@ from conftest import parsed, texts
 
 pytestmark = pytest.mark.emulator
 
-# Каналы АЦП: GP26 док, GP27 батарея, GP28 датчик тока, GP29 клемма 12 В.
-ADC_DOCK, ADC_BATTERY, ADC_CURRENT, ADC_V12 = 0, 1, 2, 3
+# Каналы АЦП: GP26 док, GP27 батарея, GP28 датчик тока, GP29 клемма 12 В, датчик кристалла.
+ADC_DOCK, ADC_BATTERY, ADC_CURRENT, ADC_V12, ADC_CHIP = 0, 1, 2, 3, 4
 HIGH_VOLTAGE_GAIN = 56.0 / 1000.0
 V12_DIVIDER = 20.0 / 120.0
 CURRENT_DIVIDER = 20.0 / 30.0
@@ -59,7 +60,7 @@ def test_bare_module_introduces_itself(emulator):
     got = emulator.run(2500, [usb])[usb]
     assert parsed(got, m.Ack)[0] == m.Ack(m.Cmd.GET_INFO, seq, m.AckStatus.OK)
     info = last(got, m.Info)
-    assert (info.protocol, info.board, info.version) == (m.PROTOCOL_VERSION, 1, (3, 0, 0))
+    assert (info.protocol, info.board, info.version) == (m.PROTOCOL_VERSION, 1, (3, 1, 0))
     assert info.capabilities & m.CAP_SIMULATION and not info.capabilities & m.CAP_TOF
 
     status = last(got, m.Status)
@@ -286,7 +287,7 @@ def test_text_commands_for_a_human(emulator):
     uart.send_text("info")
     lines = texts(emulator.run(600, [uart], heartbeat=False)[uart])
     assert any(line.startswith("commands:") for line in lines)
-    assert any("3.0.0" in line and "bare module" in line for line in lines)
+    assert any("3.1.0" in line and "bare module" in line for line in lines)
 
     uart.send_text("sim on 5")
     uart.send_text("text")
@@ -389,6 +390,98 @@ def test_power_measurements_and_docking(emulator):
     power = last(emulator.run(1500, [usb])[usb], m.Power)
     assert power.current_a is None
     assert usb.parser.errors == 0
+
+
+def test_module_without_adc_reference_reports_an_error_and_no_voltages(emulator_factory):
+    """YD-RP2040 с незапаянной перемычкой VREF: АЦП читает 4095 на всех каналах (снято с модуля 13.12.2026).
+
+    По формулам делителей это батарея 58,9 В и напряжение на контактах дока, то есть «стоим на зарядке»."""
+    emulator = emulator_factory("--no-adc-reference")
+    board = emulator.board
+    board.call(cmd="hub", present=True)
+    usb = emulator.usb()
+    usb.send(m.cmd_get_info())
+    got = emulator.run(4500, [usb])[usb]
+    statuses = parsed(got, m.Status)
+    assert statuses[-1].hub_present
+    assert all(status.chip_temp_c is None for status in statuses)
+    assert "adc_reference" in error_names_seen(got)
+    powers = parsed(got, m.Power)
+    assert powers and not any(power.valid or power.docked or power.charging or power.v12_ok for power in powers)
+    assert not any(status.flags & (m.FLAG_DOCKED | m.FLAG_CHARGING | m.FLAG_V12_OK) for status in statuses)
+
+    # Перемычку запаяли: опора появилась, на входах настоящие напряжения.
+    board.call(cmd="chip", temp=33)
+    set_power_inputs(board, v12=12.0, battery=38.5, dock=0.0, current_a=-1.5)
+    emulator.run(3500, [usb])
+    got = emulator.run(2500, [usb])[usb]
+    assert "adc_reference" not in error_names_seen(got)
+    power = last(got, m.Power)
+    assert power.valid and power.battery_v == pytest.approx(38.5, abs=0.05) and not power.docked
+    assert last(got, m.Status).chip_temp_c == pytest.approx(33.0, abs=1.5)
+    assert usb.parser.errors == 0
+
+
+def test_adc_fault_takes_two_readings_in_a_row(emulator):
+    board = emulator.board
+    board.call(cmd="hub", present=True)
+    set_power_inputs(board, v12=12.0, battery=38.5, dock=0.0, current_a=-1.0)
+    usb = emulator.usb()
+    usb.send(m.cmd_get_info())
+    got = emulator.run(4500, [usb])[usb]
+    assert last(got, m.Power).valid and "adc_reference" not in error_names_seen(got)
+
+    # Датчик кристалла читается раз в секунду: за 0,9 с - не больше одного невозможного показания.
+    board.call(cmd="adc", channel=ADC_CHIP, volts=3.3)
+    got = emulator.run(900, [usb])[usb]
+    assert "adc_reference" not in error_names_seen(got), "один выброс датчика кристалла - ещё не отказ АЦП"
+    assert all(power.valid for power in parsed(got, m.Power))
+
+    got = emulator.run(3000, [usb])[usb]
+    assert "adc_reference" in error_names_seen(got)
+    assert not last(got, m.Power).valid and last(got, m.Status).chip_temp_c is None
+
+    board.call(cmd="chip", temp=31)
+    emulator.run(3500, [usb])
+    got = emulator.run(2500, [usb])[usb]
+    assert "adc_reference" not in error_names_seen(got)
+    assert last(got, m.Power).battery_v == pytest.approx(38.5, abs=0.05)
+
+
+def test_simulation_does_not_blame_the_adc(emulator_factory):
+    emulator = emulator_factory("--no-adc-reference")
+    usb = emulator.usb()
+    usb.send(m.cmd_set_sim(True, 10))
+    emulator.run(2500, [usb])   # ошибка, поднятая до включения имитации, уходит с первым Status
+    got = emulator.run(3500, [usb])[usb]
+    status = last(got, m.Status)
+    assert status.simulation and status.chip_temp_c is None
+    assert "adc_reference" not in error_names_seen(got)
+    assert last(got, m.Power).valid, "в имитации напряжения выдуманные и от АЦП не зависят"
+
+
+def test_adc_text_command_shows_raw_counts(emulator_factory):
+    def adc_line(emulator):
+        uart = emulator.uart()
+        emulator.run(300, [uart], heartbeat=False)
+        uart.send_text("adc")
+        lines = texts(emulator.run(600, [uart], heartbeat=False)[uart])
+        found = [line for line in lines if line.startswith("adc counts")]
+        assert len(found) == 1, lines
+        counts = {name: int(value) for name, value in re.findall(r"(\w+)=(\d+)", found[0])}
+        return found[0], counts
+
+    healthy = emulator_factory()
+    healthy.board.call(cmd="adc", channel=ADC_BATTERY, volts=1.65)
+    line, counts = adc_line(healthy)
+    assert line.endswith("reference ok")
+    assert counts["battery"] == pytest.approx(2048, abs=1) and counts["dock"] == 0
+    assert counts["chip"] == pytest.approx(868, abs=2), "31 °C на датчике кристалла - около 868 отсчётов"
+
+    floating = emulator_factory("--no-adc-reference")
+    line, counts = adc_line(floating)
+    assert counts == {"dock": 4095, "battery": 4095, "current": 4095, "v12": 4095, "chip": 4095}
+    assert "reference MISSING" in line and "VREF" in line
 
 
 def test_docking_is_reported_without_waiting_for_the_schedule(emulator):

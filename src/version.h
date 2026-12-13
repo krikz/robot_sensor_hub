@@ -2,7 +2,7 @@
 #pragma once
 
 #define FW_VERSION_MAJOR 3
-#define FW_VERSION_MINOR 0
+#define FW_VERSION_MINOR 1
 #define FW_VERSION_PATCH 0
 
 // Короткий хэш коммита подставляет scripts/build_info.py; без git - ноль.
