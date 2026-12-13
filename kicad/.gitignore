@@ -8,3 +8,5 @@ _autosave-*
 vector-drafts/
 # отдельные герберы не храним: они лежат в архиве sensor_hub_rp2040-gerbers.zip
 **/export/manufacturing/gerbers/
+# локальная история KiCad 10
+.history/
