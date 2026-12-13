@@ -1,9 +1,22 @@
+# PlatformIO
 .pio/
 .vscode/
-secrets.h
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Эмулятор для проверки без железа
+tools/emulator/node_modules/
+tools/emulator/bootrom.mjs
+
+# KiCad: резервные копии и локальные настройки
+*.kicad_prl
+*-backups/
+*.lck
+fp-info-cache
+vector-drafts/
+
 *.bak
 Thumbs.db
-build
-managed_components
-.cmake
-build_msgs
