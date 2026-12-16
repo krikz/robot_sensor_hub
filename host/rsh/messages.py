@@ -78,6 +78,16 @@ class ResetReason(IntEnum):
     BROWNOUT = 7
 
 
+# Info.board
+BOARD_UNKNOWN = 0
+BOARD_HUB_V2 = 1        # плата сенсор-хаба v2.0 с модулем YD-RP2040
+BOARD_SENSOR_HUB_V1 = 2  # старая плата SENSOR_HUB v1.0, модуль YD-RP2040 на проводах вместо ESP32
+BOARD_NAMES = {
+    BOARD_UNKNOWN: "unknown",
+    BOARD_HUB_V2: "hub v2.0",
+    BOARD_SENSOR_HUB_V1: "SENSOR_HUB v1.0",
+}
+
 # Info.capabilities
 CAP_TEMPS = 1 << 0
 CAP_FANS = 1 << 1
@@ -144,6 +154,10 @@ class Info:
     @property
     def version_text(self) -> str:
         return ".".join(str(part) for part in self.version)
+
+    @property
+    def board_name(self) -> str:
+        return BOARD_NAMES.get(self.board, f"board {self.board}")
 
 
 @dataclass(frozen=True)

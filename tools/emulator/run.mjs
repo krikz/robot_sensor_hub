@@ -353,6 +353,9 @@ net
 
 // --- управление «железом» ---
 const startedWallMs = Date.now();
+// --direct-pwm: старая плата SENSOR_HUB v1.0 - вход PWM кулера соединён с выводом модуля напрямую,
+// без транзистора, и кулер видит ту же долю высокого уровня, что и вывод.
+const directPwm = process.argv.includes('--direct-pwm');
 
 function fanOutput(index) {
   const pin = PIN.fanPwm[index];
@@ -364,7 +367,7 @@ function fanOutput(index) {
     pwm: mcu.gpio[pin].functionSelect === 4,
     period,
     gpio_high: gpioHigh,
-    fan_duty: 1 - gpioHigh,
+    fan_duty: directPwm ? gpioHigh : 1 - gpioHigh,
     pwm_hz: mcu.clkSys / period,
   };
 }

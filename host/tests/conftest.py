@@ -23,6 +23,8 @@ from rsh.codec import Frame, FrameParser, encode_frame
 ROOT = Path(__file__).resolve().parents[2]
 EMULATOR_DIR = ROOT / "tools" / "emulator"
 FIRMWARE = ROOT / ".pio" / "build" / "yd_rp2040" / "firmware.uf2"
+#: Сборка под старую плату SENSOR_HUB v1.0 (``pio run -e yd_rp2040_v1``).
+FIRMWARE_V1 = ROOT / ".pio" / "build" / "yd_rp2040_v1" / "firmware.uf2"
 #: Сколько настенных секунд разрешено на одну секунду времени прошивки, прежде чем считать, что эмулятор завис.
 WALL_PER_VIRTUAL = 25.0
 
@@ -170,26 +172,27 @@ def _free_port() -> int:
         return probe.getsockname()[1]
 
 
-def _missing() -> Optional[str]:
+def _missing(firmware: Optional[Path] = None) -> Optional[str]:
+    """Чего не хватает для запуска; ``firmware=None`` - проверить только эмулятор."""
     if shutil.which("node") is None:
         return "нет node"
     if not (EMULATOR_DIR / "node_modules" / "rp2040js").is_dir():
         return "нет пакетов эмулятора: npm install в tools/emulator"
     if not (EMULATOR_DIR / "bootrom.mjs").is_file():
         return "нет загрузчика RP2040: npm run bootrom в tools/emulator"
-    if not FIRMWARE.is_file():
-        return "прошивка не собрана: pio run"
+    if firmware is not None and not firmware.is_file():
+        return f"прошивка не собрана: pio run -e {firmware.parent.name}"
     return None
 
 
-def _start(extra_arguments: Sequence[str]) -> Emulator:
+def _start(extra_arguments: Sequence[str], firmware: Path = FIRMWARE) -> Emulator:
     usb_port, uart_port, control_port = _free_port(), _free_port(), _free_port()
     process = subprocess.Popen(
         [
             "node",
             "run.mjs",
             "--uf2",
-            str(FIRMWARE),
+            str(firmware),
             "--usb-port",
             str(usb_port),
             "--uart-port",
@@ -226,14 +229,20 @@ def _start(extra_arguments: Sequence[str]) -> Emulator:
 
 @pytest.fixture
 def emulator_factory():
-    """Запуск прошивки с ключами эмулятора (например ``--key-held``); всё запущенное гасится после проверки."""
+    """Запуск прошивки с ключами эмулятора (например ``--key-held``); всё запущенное гасится после проверки.
+
+    ``firmware`` - другая сборка, например :data:`FIRMWARE_V1`.
+    """
     reason = _missing()
     if reason:
         pytest.skip(reason)
     started: List[Emulator] = []
 
-    def start(*extra_arguments: str) -> Emulator:
-        instance = _start(extra_arguments)
+    def start(*extra_arguments: str, firmware: Path = FIRMWARE) -> Emulator:
+        reason = _missing(firmware)
+        if reason:
+            pytest.skip(reason)
+        instance = _start(extra_arguments, firmware)
         started.append(instance)
         return instance
 

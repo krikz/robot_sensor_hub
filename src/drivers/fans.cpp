@@ -70,10 +70,11 @@ void Fans::set_duty(uint8_t fan, uint8_t duty) {
         return;
     }
     duty_[fan] = duty;
-    // Высокий уровень на GPIO открывает транзистор и прижимает вход PWM кулера к земле,
+    // Плата v2.0: высокий уровень на GPIO открывает транзистор и прижимает вход PWM кулера к земле,
     // поэтому на выводе держим высокий уровень долю (1 - duty / 255) периода.
+    // Плата v1.0: вход кулера соединён с выводом напрямую, доля высокого уровня равна заполнению.
     const uint32_t fan_high = (pwm_top_ * duty + 127u) / 255u;
-    const uint32_t gpio_high = pwm_top_ - fan_high;
+    const uint32_t gpio_high = board::kFanPwmInverted ? pwm_top_ - fan_high : fan_high;
     pwm_set_gpio_level(board::kFanPwmPin[fan], static_cast<uint16_t>(gpio_high));
 }
 
