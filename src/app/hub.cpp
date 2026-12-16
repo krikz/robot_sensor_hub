@@ -75,7 +75,9 @@ void Hub::begin() {
     analog_.begin();
     scale_.begin();
     temp_mux_.begin(board::kTempSdaPin, board::kTempSclPin, board::kTempBusHz);
-    tof_mux_.begin(board::kTofSdaPin, board::kTofSclPin, board::kTofBusHz);
+    if (board::kHasTofBus) {
+        tof_mux_.begin(board::kTofSdaPin, board::kTofSclPin, board::kTofBusHz);
+    }
     pinMode(board::kUserKeyPin, INPUT_PULLUP);
 
     now_ms_ = millis();
@@ -115,8 +117,10 @@ void Hub::loop() {
             update_load(sim_measurements_.load_raw, true);
         } else {
             // Без опоры АЦП все каналы стоят на 4095: это не 58,9 В на батарее, а «не измеряется».
+            // На плате без входов АЦП (v1.0) они висят в воздухе - показывать тоже нечего.
             update_power(analog_.v12_v(), analog_.dock_v(), analog_.battery_v(), analog_.current_a(),
-                         analog_.current_sensor_present(), state_.hub_present && analog_.reference_ok());
+                         analog_.current_sensor_present(),
+                         board::kHasPowerInputs && state_.hub_present && analog_.reference_ok());
             update_load(scale_.filtered(), scale_.present(now_ms));
             if (scale_.lost(now_ms)) {
                 state_.errors |= rsh::err::kLoadCell;
@@ -132,7 +136,9 @@ void Hub::loop() {
                                     ? static_cast<int16_t>(lroundf(chip_c * 100.0f))
                                     : rsh::kTempInvalid;
         // В имитации напряжения и температуры выдуманные, АЦП на них не влияет - ошибки нет.
-        if (!analog_.reference_ok() && !state_.simulation) {
+        // Плате без входов АЦП (v1.0) он не нужен: напряжений она не меряет, а температура кристалла
+        // без опоры и так уходит хосту как «нет данных».
+        if (board::kHasPowerInputs && !analog_.reference_ok() && !state_.simulation) {
             state_.errors |= rsh::err::kAdc;
         }
         control_fans(now_ms);
@@ -183,7 +189,7 @@ void Hub::probe_hub(uint32_t now_ms) {
     }
     last_probe_ms_ = now_ms;
     temp_mux_ok_ = temp_mux_.probe();
-    tof_mux_ok_ = tof_mux_.probe();
+    tof_mux_ok_ = board::kHasTofBus && tof_mux_.probe();
     if (temp_mux_ok_ || tof_mux_ok_) {
         state_.hub_present = true;
     }
@@ -199,7 +205,7 @@ void Hub::probe_hub(uint32_t now_ms) {
             channel.rh_half_pct = rsh::kHumidityInvalid;
         }
     }
-    if (!tof_mux_ok_) {
+    if (board::kHasTofBus && !tof_mux_ok_) {
         state_.errors |= rsh::err::kTofMux;
         tof_mux_.hard_reset();
     }

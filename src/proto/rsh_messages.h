@@ -48,6 +48,7 @@ enum class AckStatus : uint8_t {
 enum class Board : uint8_t {
     kUnknown = 0,
     kYdRp2040Hub = 1,   // плата сенсор-хаба v2.0 с модулем YD-RP2040
+    kSensorHubV1 = 2,   // старая плата SENSOR_HUB v1.0, модуль YD-RP2040 на проводах вместо ESP32
 };
 
 // Info.capabilities

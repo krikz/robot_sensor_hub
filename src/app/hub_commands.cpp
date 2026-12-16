@@ -275,8 +275,9 @@ void Hub::on_text(Link& link, const char* line) {
         text_reply(link, "commands: info | text | bin | sim on|off [speed 1..60] | fan <0|1|all> <0..100|auto> | "
                          "tof <mask hex> [4|8] [hz] | tare | adc | reboot | boot (UF2 loader)");
     } else if (is_word(command, "info")) {
-        text_reply(link, "robot_sensor_hub %d.%d.%d protocol %d build %08lx board YD-RP2040 %s%s", FW_VERSION_MAJOR,
-                   FW_VERSION_MINOR, FW_VERSION_PATCH, rsh::kProtocolVersion, static_cast<unsigned long>(FW_BUILD_ID),
+        text_reply(link, "robot_sensor_hub %d.%d.%d protocol %d build %08lx board YD-RP2040 for %s, %s%s",
+                   FW_VERSION_MAJOR, FW_VERSION_MINOR, FW_VERSION_PATCH, rsh::kProtocolVersion,
+                   static_cast<unsigned long>(FW_BUILD_ID), board::kBoardName,
                    state_.hub_present ? "in hub" : "bare module", state_.simulation ? ", SIMULATION" : "");
     } else if (is_word(command, "text")) {
         link.set_text_mode(true);

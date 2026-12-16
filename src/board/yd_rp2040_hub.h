@@ -1,14 +1,40 @@
-// Плата сенсор-хаба v2.0 с модулем YD-RP2040: выводы и коэффициенты.
+// Плата сенсор-хаба с модулем YD-RP2040: выводы и коэффициенты.
 // Имена цепей - как в схеме kicad/sensor_hub_rp2040 (гнёзда модуля, вывод -> GPIO).
+//
+// Флаг SENSOR_HUB_BOARD_V1 (окружение yd_rp2040_v1) - сборка под старую плату SENSOR_HUB v1.0: модуль
+// припаян проводами на место ESP32 с теми же номерами GPIO, схема распайки - docs/sensor_hub_v1.md.
+// На той плате ШИМ кулеров идёт с вывода модуля напрямую, а дальномеров и входов АЦП
+// (12 В, док, батарея, ток) нет.
 #pragma once
 
 #include <stdint.h>
 
+#include "proto/rsh_messages.h"
+
 namespace board {
 
+#if defined(SENSOR_HUB_BOARD_V1)
+constexpr rsh::Board kBoardId = rsh::Board::kSensorHubV1;
+constexpr const char* kBoardName = "SENSOR_HUB v1.0";
+// Вход PWM кулера соединён с выводом модуля напрямую: высокий уровень на GPIO - это 100 %.
+constexpr bool kFanPwmInverted = false;
+// Второй шины I2C с мультиплексором дальномеров нет.
+constexpr bool kHasTofBus = false;
+// Делителей на GP26..GP29 нет, входы висят в воздухе: показания АЦП - мусор, «док» и батарея не измеряются.
+constexpr bool kHasPowerInputs = false;
+#else
+constexpr rsh::Board kBoardId = rsh::Board::kYdRp2040Hub;
+constexpr const char* kBoardName = "hub v2.0";
+constexpr bool kFanPwmInverted = true;
+constexpr bool kHasTofBus = true;
+constexpr bool kHasPowerInputs = true;
+#endif
+
 // --- Кулеры (разъёмы «Кулер 0», «Кулер 1») ---
-// ШИМ идёт на затвор BSS138, сток тянет вывод PWM кулера к земле: высокий уровень на GPIO -
+// Плата v2.0: ШИМ идёт на затвор BSS138, сток тянет вывод PWM кулера к земле: высокий уровень на GPIO -
 // это 0 % на кулере. Пока модуль в сбросе, транзистор закрыт и кулер крутится на 100 %.
+// Плата v1.0: вывод соединён со входом PWM кулера напрямую; в сбросе вывод отпущен, и подтяжка
+// внутри кулера даёт те же 100 %.
 constexpr uint8_t kFanPwmPin[2] = {2, 0};    // /FAN0_PWM, /FAN1_PWM
 constexpr uint8_t kFanTachPin[2] = {3, 1};   // /FAN0_TACH, /FAN1_TACH (через BSS138, подтяжка 10k к 3V3)
 constexpr uint32_t kFanPwmHz = 25000;        // частота из спецификации 4-выводных кулеров

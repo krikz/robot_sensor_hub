@@ -59,13 +59,17 @@ void Hub::send_info(Link& link) {
 
     rsh::FrameWriter frame(static_cast<uint8_t>(rsh::Msg::kInfo), 0);
     frame.u8(rsh::kProtocolVersion);
-    frame.u8(static_cast<uint8_t>(rsh::Board::kYdRp2040Hub));
+    frame.u8(static_cast<uint8_t>(board::kBoardId));
     frame.u8(FW_VERSION_MAJOR);
     frame.u8(FW_VERSION_MINOR);
     frame.u8(FW_VERSION_PATCH);
     frame.u8(reset_reason_);
-    frame.u16(rsh::cap::kTemps | rsh::cap::kFans | rsh::cap::kPower | rsh::cap::kLoad | rsh::cap::kSimulation |
-              rsh::cap::kStatusLed);
+    uint16_t capabilities = rsh::cap::kTemps | rsh::cap::kFans | rsh::cap::kLoad | rsh::cap::kSimulation |
+                            rsh::cap::kStatusLed;
+    if (board::kHasPowerInputs) {
+        capabilities |= rsh::cap::kPower;
+    }
+    frame.u16(capabilities);
     frame.bytes(unique.id, sizeof(unique.id));
     frame.u32(FW_BUILD_ID);
     link.send(frame);

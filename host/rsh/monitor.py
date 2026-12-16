@@ -24,7 +24,7 @@ def describe(message: m.Message) -> str:
     """Одна строка на сообщение, без потери значимых полей."""
     if isinstance(message, m.Info):
         return (
-            f"Info    прошивка {message.version_text}, протокол {message.protocol}, плата {message.board}, "
+            f"Info    прошивка {message.version_text}, протокол {message.protocol}, плата {message.board_name}, "
             f"сброс: {m.ResetReason(message.reset_reason).name}, возможности 0x{message.capabilities:04X}, "
             f"кристалл {message.uid}, сборка {message.build_id:08x}"
         )

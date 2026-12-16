@@ -60,7 +60,7 @@ def test_bare_module_introduces_itself(emulator):
     got = emulator.run(2500, [usb])[usb]
     assert parsed(got, m.Ack)[0] == m.Ack(m.Cmd.GET_INFO, seq, m.AckStatus.OK)
     info = last(got, m.Info)
-    assert (info.protocol, info.board, info.version) == (m.PROTOCOL_VERSION, 1, (3, 1, 0))
+    assert (info.protocol, info.board, info.version) == (m.PROTOCOL_VERSION, m.BOARD_HUB_V2, (3, 2, 0))
     assert info.capabilities & m.CAP_SIMULATION and not info.capabilities & m.CAP_TOF
 
     status = last(got, m.Status)
@@ -287,7 +287,7 @@ def test_text_commands_for_a_human(emulator):
     uart.send_text("info")
     lines = texts(emulator.run(600, [uart], heartbeat=False)[uart])
     assert any(line.startswith("commands:") for line in lines)
-    assert any("3.1.0" in line and "bare module" in line for line in lines)
+    assert any("3.2.0" in line and "hub v2.0, bare module" in line for line in lines)
 
     uart.send_text("sim on 5")
     uart.send_text("text")
