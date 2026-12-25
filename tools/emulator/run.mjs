@@ -317,14 +317,9 @@ function handle(command) {
     case 'mux':
       buses[command.bus].setMuxPresent(command.present);
       break;
-    case 'aht': {
-      const sensor = buses[0].sensors[command.channel];
-      sensor.present = command.present ?? true;
-      sensor.temp = command.temp ?? sensor.temp;
-      sensor.humidity = command.humidity ?? sensor.humidity;
-      sensor.corrupt = command.corrupt ?? false;
+    case 'aht':
+      buses[0].configureSensor(command.channel, command);
       break;
-    }
     case 'tof': {
       // Дальномер на канале I2C1; ключи - в Vl53l5cx.configure, log - ещё и журнал записей.
       const rangefinder = buses[1].configureRangefinder(command.channel, command);

@@ -25,6 +25,7 @@ public:
 
 private:
     void send_address(uint16_t address);
+    BusResult refused();
 
     I2cMux& mux_;
 };

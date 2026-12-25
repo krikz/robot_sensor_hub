@@ -34,7 +34,7 @@ bool I2cMux::write_control(uint8_t value) {
 }
 
 // Чтение одного байта (TCA9548A отдаёт регистр каналов): обычный обмен, состояние не меняет.
-bool I2cMux::probe() {
+bool I2cMux::read_control() {
     if (bus_.requestFrom(address_, static_cast<uint8_t>(1)) != 1) {
         return false;
     }
@@ -42,11 +42,24 @@ bool I2cMux::probe() {
     return true;
 }
 
+bool I2cMux::probe() {
+    if (read_control()) {
+        return true;
+    }
+    hard_reset();
+    return read_control();
+}
+
 bool I2cMux::select(uint8_t channel) {
     if (channel > 7) {
         return false;
     }
-    return write_control(static_cast<uint8_t>(1u << channel));
+    const uint8_t channels = static_cast<uint8_t>(1u << channel);
+    if (write_control(channels)) {
+        return true;
+    }
+    hard_reset();
+    return write_control(channels);
 }
 
 bool I2cMux::disable() {

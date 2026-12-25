@@ -51,6 +51,7 @@ class Aht30 {
     this.temp = 25;
     this.humidity = 40;
     this.corrupt = false;
+    this.hang = false; // держит SDA, пока открыт его канал
     this.answer = [];
   }
 
@@ -175,8 +176,8 @@ export class MuxBus {
 
   // Датчик на включённом канале держит SDA: обмен стоит, пока канал не отключат.
   updateLines() {
-    const held =
-      this.mux.present && this.selected(this.rangefinders).some((rangefinder) => rangefinder.hang);
+    const connected = [...this.selected(this.sensors), ...this.selected(this.rangefinders)];
+    const held = this.mux.present && connected.some((device) => device.hang);
     if (held === this.held) {
       return;
     }
@@ -303,6 +304,16 @@ export class MuxBus {
     this.mux.present = present;
     this.mux.disconnect();
     this.forget(...this.targets);
+    this.updateLines();
+  }
+
+  configureSensor(channel, { present, temp, humidity, corrupt, hang }) {
+    const sensor = this.sensors[channel];
+    sensor.present = present ?? true;
+    sensor.temp = temp ?? sensor.temp;
+    sensor.humidity = humidity ?? sensor.humidity;
+    sensor.corrupt = corrupt ?? false;
+    sensor.hang = hang ?? false;
     this.updateLines();
   }
 

@@ -347,6 +347,28 @@ def test_hub_temperature_sensors(emulator):
     assert usb.parser.errors == 0
 
 
+def test_hung_temperature_sensor_does_not_silence_the_others(emulator):
+    """Зависший датчик держит SDA, пока открыт его канал, и закрывает собой всю шину."""
+    board = emulator.board
+    board.call(cmd="hub", present=True)
+    board.call(cmd="aht", channel=0, temp=25.0)
+    board.call(cmd="aht", channel=5, temp=30.0)
+    usb = emulator.usb()
+    usb.send(m.cmd_get_info())
+    got = emulator.run(4500, [usb])[usb]
+    assert last(got, m.Temps).temps_c[0] == pytest.approx(25.0, abs=0.011)
+
+    board.call(cmd="aht", channel=0, temp=25.0, hang=True)
+    got = emulator.run(6000, [usb])[usb]
+    temps = last(got, m.Temps).temps_c
+    assert temps[0] is None and temps[5] == pytest.approx(30.0, abs=0.011)
+    assert error_names_seen(got) == {"temp_sensor"}, "мультиплексор исправен, а плата жалуется на него"
+
+    board.call(cmd="aht", channel=0, temp=26.0)
+    got = emulator.run(3000, [usb])[usb]
+    assert last(got, m.Temps).temps_c[0] == pytest.approx(26.0, abs=0.011)
+
+
 def test_power_measurements_and_docking(emulator):
     board = emulator.board
     board.call(cmd="hub", present=True)
