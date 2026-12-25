@@ -11,6 +11,7 @@ import json
 import shutil
 import socket
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Union
@@ -27,6 +28,8 @@ FIRMWARE = ROOT / ".pio" / "build" / "yd_rp2040" / "firmware.uf2"
 FIRMWARE_V1 = ROOT / ".pio" / "build" / "yd_rp2040_v1" / "firmware.uf2"
 #: Сколько настенных секунд разрешено на одну секунду времени прошивки, прежде чем считать, что эмулятор завис.
 WALL_PER_VIRTUAL = 25.0
+#: Сколько раз пробовать запустить эмулятор, если порт перехватили между выбором и запуском.
+START_ATTEMPTS = 3
 
 
 class Board:
@@ -166,10 +169,16 @@ def texts(items: Iterable[Union[Frame, str]]) -> List[str]:
     return [item for item in items if isinstance(item, str)]
 
 
-def _free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
+def _free_ports(count: int) -> List[int]:
+    """Разные свободные порты: ни один не отпускается, пока не выбраны все."""
+    probes = [socket.socket() for _ in range(count)]
+    try:
+        for probe in probes:
+            probe.bind(("127.0.0.1", 0))
+        return [probe.getsockname()[1] for probe in probes]
+    finally:
+        for probe in probes:
+            probe.close()
 
 
 def _missing(firmware: Optional[Path] = None) -> Optional[str]:
@@ -185,46 +194,65 @@ def _missing(firmware: Optional[Path] = None) -> Optional[str]:
     return None
 
 
+class PortTaken(Exception):
+    """Порт, выбранный для эмулятора, успел занять кто-то другой."""
+
+
 def _start(extra_arguments: Sequence[str], firmware: Path = FIRMWARE) -> Emulator:
-    usb_port, uart_port, control_port = _free_port(), _free_port(), _free_port()
-    process = subprocess.Popen(
-        [
-            "node",
-            "run.mjs",
-            "--uf2",
-            str(firmware),
-            "--usb-port",
-            str(usb_port),
-            "--uart-port",
-            str(uart_port),
-            "--control-port",
-            str(control_port),
-            *extra_arguments,
-        ],
-        cwd=EMULATOR_DIR,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    instance = None
-    try:
-        deadline = time.time() + 30
-        while instance is None:
-            assert process.poll() is None, "эмулятор не запустился"
-            assert time.time() < deadline, "эмулятор не открыл порт управления"
-            try:
-                instance = Emulator(process, usb_port, uart_port, control_port)
-            except OSError:
-                time.sleep(0.1)
-        while not instance.board.state()["usb_enumerated"]:
-            assert time.time() < deadline, "плата не появилась на USB"
-            time.sleep(0.05)
-        return instance
-    except BaseException:
-        if instance is not None:
-            instance.close()
-        else:
-            process.kill()
-        raise
+    for _ in range(START_ATTEMPTS - 1):
+        try:
+            return _launch(extra_arguments, firmware)
+        except PortTaken:
+            continue
+    return _launch(extra_arguments, firmware)
+
+
+def _launch(extra_arguments: Sequence[str], firmware: Path) -> Emulator:
+    usb_port, uart_port, control_port = _free_ports(3)
+    with tempfile.TemporaryFile() as errors:
+        process = subprocess.Popen(
+            [
+                "node",
+                "run.mjs",
+                "--uf2",
+                str(firmware),
+                "--usb-port",
+                str(usb_port),
+                "--uart-port",
+                str(uart_port),
+                "--control-port",
+                str(control_port),
+                *extra_arguments,
+            ],
+            cwd=EMULATOR_DIR,
+            stdout=subprocess.DEVNULL,
+            stderr=errors,
+        )
+        instance = None
+        try:
+            deadline = time.time() + 30
+            while instance is None:
+                if process.poll() is not None:
+                    errors.seek(0)
+                    reason = errors.read().decode("utf-8", "replace")
+                    if "EADDRINUSE" in reason:
+                        raise PortTaken(reason)
+                    raise AssertionError(f"эмулятор не запустился: {reason[-1500:]}")
+                assert time.time() < deadline, "эмулятор не открыл порт управления"
+                try:
+                    instance = Emulator(process, usb_port, uart_port, control_port)
+                except OSError:
+                    time.sleep(0.1)
+            while not instance.board.state()["usb_enumerated"]:
+                assert time.time() < deadline, "плата не появилась на USB"
+                time.sleep(0.05)
+            return instance
+        except BaseException:
+            if instance is not None:
+                instance.close()
+            else:
+                process.kill()
+            raise
 
 
 @pytest.fixture
