@@ -12,6 +12,21 @@ namespace {
 constexpr uint32_t kInfoPeriodMs = 10000;
 constexpr uint8_t kTofFramesPerLoop = 2;
 constexpr uint8_t kTofFlagSimulated = 1u << 0;
+
+// Ближайшая цель дальномера для человека: миллиметры, «far» - целей нет, «--» - данных нет.
+int print_nearest(char* out, size_t size, const TofGrid& grid) {
+    uint16_t nearest = rsh::kTofNoData;
+    for (uint8_t zone = 0; zone < grid.cols * grid.rows; ++zone) {
+        const uint16_t distance = grid.dist_mm[zone];
+        if (distance != rsh::kTofNoData && (nearest == rsh::kTofNoData || distance < nearest)) {
+            nearest = distance;
+        }
+    }
+    if (nearest == rsh::kTofNoData) {
+        return snprintf(out, size, "--");
+    }
+    return nearest == rsh::kTofNoTarget ? snprintf(out, size, "far") : snprintf(out, size, "%u", nearest);
+}
 }  // namespace
 
 uint16_t Hub::status_flags() const {
@@ -31,7 +46,7 @@ uint16_t Hub::status_flags() const {
     if (state_.power.charging) {
         flags |= rsh::flag::kCharging;
     }
-    if (state_.tof_mask != 0) {
+    if (state_.simulation ? state_.tof_mask != 0 : (tof_mux_ok_ && tof_sensors_.active())) {
         flags |= rsh::flag::kTofActive;
     }
     for (const FanState& fan : state_.fans) {
@@ -68,6 +83,9 @@ void Hub::send_info(Link& link) {
                             rsh::cap::kStatusLed;
     if (board::kHasPowerInputs) {
         capabilities |= rsh::cap::kPower;
+    }
+    if (board::kHasTofBus) {
+        capabilities |= rsh::cap::kTof;
     }
     frame.u16(capabilities);
     frame.bytes(unique.id, sizeof(unique.id));
@@ -275,7 +293,7 @@ void Hub::send_telemetry(uint32_t now_ms) {
 }
 
 void Hub::send_text_status(Link& link, uint32_t now_ms) {
-    char line[320];
+    char line[400];
     int used = snprintf(line, sizeof(line), "t=%lus%s%s T=", static_cast<unsigned long>(now_ms / 1000),
                         state_.simulation ? " SIM" : "", state_.hub_present ? " hub" : " bare");
     for (const TempChannel& channel : state_.temps) {
@@ -302,6 +320,15 @@ void Hub::send_text_status(Link& link, uint32_t now_ms) {
                          state_.chip_temp_c100 == rsh::kTempInvalid ? -99.0 : state_.chip_temp_c100 / 100.0,
                          status_errors_);
     }
+    for (uint8_t sensor = 0; sensor < rsh::kTofSensors; ++sensor) {
+        if (!(state_.tof_mask & (1u << sensor)) || used + 1 >= static_cast<int>(sizeof(line))) {
+            continue;
+        }
+        used += snprintf(line + used, sizeof(line) - used, " tof%u=", sensor);
+        if (used < static_cast<int>(sizeof(line))) {
+            used += print_nearest(line + used, sizeof(line) - used, state_.tof[sensor]);
+        }
+    }
     text_reply(link, "%s", line);
 }
 
@@ -326,6 +353,29 @@ void Hub::log(uint8_t level, const char* format, ...) {
         } else {
             link.send(frame);
         }
+    }
+}
+
+void Hub::report_rangefinder(const drivers::TofEvent& event) {
+    using Kind = drivers::TofEvent::Kind;
+    switch (event.kind) {
+        case Kind::kStarted:
+            log(1, "rangefinder %u: %ux%u at %u Hz, started in %lu ms", event.sensor, event.side, event.side,
+                event.rate_hz, static_cast<unsigned long>(event.took_ms));
+            break;
+        case Kind::kNotFound:
+            log(2, "rangefinder %u: not found, searching", event.sensor);
+            break;
+        case Kind::kWrongChip:
+            log(2, "rangefinder %u: chip %02X/%02X is not VL53L5CX, not supported", event.sensor, event.chip_id,
+                event.chip_revision);
+            break;
+        case Kind::kStartFailed:
+            log(2, "rangefinder %u: start failed at %s, retry in %u s", event.sensor, event.stage, event.retry_s);
+            break;
+        case Kind::kLost:
+            log(2, "rangefinder %u: lost, searching", event.sensor);
+            break;
     }
 }
 

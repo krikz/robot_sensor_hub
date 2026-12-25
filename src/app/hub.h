@@ -16,6 +16,7 @@
 #include "drivers/hx711.h"
 #include "drivers/i2c_mux.h"
 #include "drivers/status_led.h"
+#include "drivers/tof_bank.h"
 #include "proto/rsh_codec.h"
 #include "proto/rsh_messages.h"
 
@@ -46,6 +47,7 @@ private:
     // --- опрос и расчёты ---
     void probe_hub(uint32_t now_ms);
     void sample_real(uint32_t now_ms);
+    void sample_rangefinders(uint32_t now_ms);
     void update_power(float v12_v, float dock_v, float battery_v, float current_a, bool current_valid, bool valid);
     void update_load(int32_t raw, bool present);
     void control_fans(uint32_t now_ms);
@@ -67,6 +69,7 @@ private:
     void fill_load(rsh::FrameWriter& frame) const;
     void send_tof(uint32_t now_ms);
     void send_text_status(Link& link, uint32_t now_ms);
+    void report_rangefinder(const drivers::TofEvent& event);
     void log(uint8_t level, const char* format, ...);
     uint16_t status_flags() const;
 
@@ -89,6 +92,7 @@ private:
     drivers::I2cMux temp_mux_;
     drivers::I2cMux tof_mux_;
     drivers::Aht30Bank temp_sensors_;
+    drivers::TofBank tof_sensors_;
     drivers::Hx711 scale_;
     drivers::StatusLed led_;
 

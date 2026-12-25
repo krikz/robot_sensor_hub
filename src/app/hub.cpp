@@ -48,6 +48,7 @@ Hub::Hub()
       temp_mux_(Wire, board::kMuxAddress, board::kTempMuxResetPin),
       tof_mux_(Wire1, board::kMuxAddress, board::kTofMuxResetPin),
       temp_sensors_(temp_mux_),
+      tof_sensors_(tof_mux_),
       dock_detector_(board::kDockPresentMv, board::kDockPresentMv * 3 / 4, 3),
       // Потоки разнесены по фазе, чтобы кадры не уходили пачкой в одну миллисекунду.
       streams_{{rsh::Msg::kStatus, 1000, 0},
@@ -208,6 +209,9 @@ void Hub::probe_hub(uint32_t now_ms) {
     if (board::kHasTofBus && !tof_mux_ok_) {
         state_.errors |= rsh::err::kTofMux;
         tof_mux_.hard_reset();
+        for (TofGrid& grid : state_.tof) {
+            grid = TofGrid();
+        }
     }
 }
 
@@ -224,6 +228,22 @@ void Hub::sample_real(uint32_t now_ms) {
         state_.errors |= rsh::err::kTempMux;
     }
     scale_.poll(now_ms);
+    if (tof_mux_ok_) {
+        sample_rangefinders(now_ms);
+    }
+}
+
+void Hub::sample_rangefinders(uint32_t now_ms) {
+    drivers::TofEvent event;
+    if (tof_sensors_.poll(now_ms, state_, &event)) {
+        report_rangefinder(event);
+    }
+    if (tof_sensors_.mux_failed()) {
+        state_.errors |= rsh::err::kTofMux;
+    }
+    if (tof_sensors_.fault()) {
+        state_.errors |= rsh::err::kTofSensor;
+    }
 }
 
 void Hub::update_power(float v12_v, float dock_v, float battery_v, float current_a, bool current_valid, bool valid) {
@@ -352,6 +372,8 @@ void Hub::set_simulation(bool enabled, uint8_t speed) {
         state_.tof_mask = 0xFF;
         state_.tof_side = 4;
         state_.tof_rate_hz = 5;
+        // Настоящие остановятся, когда имитацию выключат: пока она идёт, шины никто не трогает.
+        tof_sensors_.request(0, state_.tof_side, state_.tof_rate_hz);
     } else {
         state_.tof_mask = 0;
         last_probe_ms_ = now_ms_ - kProbePeriodMs;

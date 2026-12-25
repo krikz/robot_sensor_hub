@@ -45,7 +45,7 @@ struct LoadState {
 struct TofGrid {
     uint8_t cols = 0;
     uint8_t rows = 0;
-    uint16_t dist_mm[rsh::kTofMaxZones] = {};   // 0 - цели нет или измерение негодно
+    uint16_t dist_mm[rsh::kTofMaxZones] = {};   // или rsh::kTofNoData, rsh::kTofNoTarget
     bool fresh = false;                          // есть новый кадр, который ещё не отправлен
 };
 
