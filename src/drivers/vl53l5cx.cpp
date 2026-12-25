@@ -183,11 +183,12 @@ bool parse_frame(uint8_t* raw, uint16_t size, uint8_t side, uint16_t dist_mm[kZo
         uint32_t block;
         memcpy(&block, &raw[at], sizeof(block));
         const uint16_t bytes = block_bytes(block);
+        // Дальше идёт не блок: разбор ST такой остаток тоже пропускает. Нужные три блока проверены ниже.
+        if (at + 4 + bytes > size - kFrameFooter) {
+            break;
+        }
         const uint8_t* content = &raw[at + 4];
         at = static_cast<uint16_t>(at + 4 + bytes);
-        if (at > size - kFrameFooter) {
-            return false;
-        }
         const uint16_t index = static_cast<uint16_t>(block >> 16);
         if (index == kTargetsIndex && bytes == zones) {
             targets = content;

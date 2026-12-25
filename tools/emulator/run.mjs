@@ -5,18 +5,17 @@
 //   node run.mjs --uf2 ../../.pio/build/yd_rp2040/firmware.uf2
 //
 // USB CDC платы выведен на TCP-порт 4001, UART - на 4002 (pyserial: socket://127.0.0.1:4001).
-// Порт 4003 - управление «железом» строками JSON: напряжения на входах АЦП, датчики AHT30
-// за мультиплексором, тахометры, весы, кнопка; в ответ - состояние выходов платы.
+// Порт 4003 - управление «железом» строками JSON: напряжения на входах АЦП, датчики AHT30 и
+// дальномеры VL53L5CX за мультиплексорами, тахометры, весы, кнопка; в ответ - состояние выходов
+// платы, а на команду tof - состояние дальномера.
 import fs from 'node:fs';
 import net from 'node:net';
-import { GPIOPinState, I2CMode, Simulator, USBCDC } from 'rp2040js';
+import { GPIOPinState, Simulator, USBCDC } from 'rp2040js';
 import { bootromB1 } from './bootrom.mjs';
+import { MuxBus } from './i2c_bus.mjs';
 
 const PIN = { fanPwm: [2, 0], fanTach: [3, 1], hxData: 6, hxClock: 7, key: 24, led: 25 };
 const I2C_PINS = [12, 13, 14, 15];
-const MUX_ADDRESS = 0x70;
-const AHT30_ADDRESS = 0x38;
-const I2C_RAW_TX_EMPTY = 1 << 4;
 const FLASH_START = 0x10000000;
 
 function option(name, fallback) {
@@ -42,107 +41,6 @@ function loadUf2(path, mcu) {
     blocks += 1;
   }
   return blocks;
-}
-
-function crc8(bytes) {
-  let crc = 0xff;
-  for (const byte of bytes) {
-    crc ^= byte;
-    for (let bit = 0; bit < 8; bit += 1) {
-      crc = crc & 0x80 ? ((crc << 1) ^ 0x31) & 0xff : (crc << 1) & 0xff;
-    }
-  }
-  return crc;
-}
-
-// Семь байт ответа AHT30: состояние, 20 бит влажности, 20 бит температуры, CRC.
-function ahtFrame(tempC, humidityPct) {
-  const rawHumidity = Math.round((humidityPct / 100) * 1048576) & 0xfffff;
-  const rawTemp = Math.round(((tempC + 50) / 200) * 1048576) & 0xfffff;
-  const bytes = [
-    0x18,
-    rawHumidity >> 12,
-    (rawHumidity >> 4) & 0xff,
-    ((rawHumidity & 0xf) << 4) | (rawTemp >> 16),
-    (rawTemp >> 8) & 0xff,
-    rawTemp & 0xff,
-  ];
-  bytes.push(crc8(bytes));
-  return bytes;
-}
-
-// Шина I2C с мультиплексором TCA9548A и датчиками AHT30 на его каналах.
-class MuxBus {
-  constructor(i2c) {
-    this.i2c = i2c;
-    this.present = false;
-    this.control = 0;
-    this.sensors = Array.from({ length: 8 }, () => ({ present: false, temp: 25, humidity: 40, corrupt: false }));
-    this.target = null;
-    this.readQueue = [];
-    this.transactions = 0;
-    this.events = [];
-    i2c.onStart = () => i2c.completeStart();
-    i2c.onConnect = (address, mode) => this.connect(address, mode);
-    i2c.onWriteByte = (value) => this.write(value);
-    i2c.onReadByte = () => i2c.completeRead(this.readQueue.length > 0 ? this.readQueue.shift() : 0xff);
-    i2c.onStop = () => i2c.completeStop();
-  }
-
-  selectedSensor() {
-    for (let channel = 0; channel < 8; channel += 1) {
-      if (this.control & (1 << channel) && this.sensors[channel].present) {
-        return this.sensors[channel];
-      }
-    }
-    return null;
-  }
-
-  note(event) {
-    this.events.push(event);
-    if (this.events.length > 60) {
-      this.events.shift();
-    }
-  }
-
-  connect(address, mode) {
-    this.target = null;
-    this.readQueue = [];
-    this.transactions += 1;
-    this.note(`${mode === I2CMode.Read ? 'R' : 'W'}${address.toString(16)}`);
-    if (this.present && address === MUX_ADDRESS) {
-      this.target = 'mux';
-      if (mode === I2CMode.Read) {
-        this.readQueue = [this.control];
-      }
-    } else if (this.present && address === AHT30_ADDRESS) {
-      const sensor = this.selectedSensor();
-      if (sensor) {
-        this.target = sensor;
-        if (mode === I2CMode.Read) {
-          this.readQueue = ahtFrame(sensor.temp, sensor.humidity);
-          if (sensor.corrupt) {
-            this.readQueue[6] ^= 0x5a;
-          }
-        }
-      }
-    }
-    const acknowledged = this.target !== null;
-    this.i2c.completeConnect(acknowledged);
-    if (!acknowledged) {
-      // Настоящий контроллер после отказа адреса сбрасывает очередь передачи и снова показывает
-      // «очередь пуста»; rp2040js этот признак не возвращает, и драйвер ждал бы его до тайм-аута.
-      this.i2c.setInterrupts(I2C_RAW_TX_EMPTY);
-    }
-  }
-
-  write(value) {
-    this.note(`w${value.toString(16)}`);
-    if (this.target === 'mux') {
-      this.control = value;
-    }
-    this.i2c.completeWrite(this.target !== null);
-  }
 }
 
 // Тахометр кулера: два импульса на оборот, открытый коллектор с подтяжкой.
@@ -264,7 +162,10 @@ setChipTemp(31);
 if (process.argv.includes('--no-adc-reference')) {
   mcu.adc.channelValues.fill(4095);
 }
-const buses = [new MuxBus(mcu.i2c[0]), new MuxBus(mcu.i2c[1])];
+const buses = [
+  new MuxBus({ mcu, clock: simulator.clock, index: 0, sda: 12, reset: 10 }),
+  new MuxBus({ mcu, clock: simulator.clock, index: 1, sda: 14, reset: 11 }),
+];
 const tachs = PIN.fanTach.map((pin) => new Tach(mcu.gpio[pin], simulator.clock));
 const scale = new Hx711(mcu.gpio[PIN.hxData], mcu.gpio[PIN.hxClock], simulator.clock);
 const watchdog = mcu.peripherals[0x40058];
@@ -384,6 +285,7 @@ function boardState() {
     led: mcu.gpio[PIN.led].value === GPIOPinState.High,
     mux_control: buses.map((bus) => bus.control),
     i2c_transactions: buses.map((bus) => bus.transactions),
+    i2c_busy_ms: buses.map((bus) => bus.busyNanos / 1e6),
     hx_reads: scale.reads,
     watchdog_triggers: watchdogTriggers,
     halted,
@@ -409,11 +311,11 @@ function handle(command) {
     case 'hub':
       // Модуль вставлен в плату хаба: оба мультиплексора отвечают.
       for (const bus of buses) {
-        bus.present = command.present;
+        bus.setMuxPresent(command.present);
       }
       break;
     case 'mux':
-      buses[command.bus].present = command.present;
+      buses[command.bus].setMuxPresent(command.present);
       break;
     case 'aht': {
       const sensor = buses[0].sensors[command.channel];
@@ -422,6 +324,11 @@ function handle(command) {
       sensor.humidity = command.humidity ?? sensor.humidity;
       sensor.corrupt = command.corrupt ?? false;
       break;
+    }
+    case 'tof': {
+      // Дальномер на канале I2C1; ключи - в Vl53l5cx.configure, log - ещё и журнал записей.
+      const rangefinder = buses[1].configureRangefinder(command.channel, command);
+      return command.log ? { ...rangefinder.state(), log: rangefinder.formattedLog() } : rangefinder.state();
     }
     case 'tach':
       tachs[command.fan].setRpm(command.rpm);

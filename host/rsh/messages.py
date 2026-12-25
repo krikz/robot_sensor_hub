@@ -20,6 +20,8 @@ FAN_COUNT = 2
 TOF_SENSORS = 8
 TEMP_INVALID = 0x7FFF
 HUMIDITY_INVALID = 0xFF
+TOF_NO_DATA = 0         # датчик не знает, что в этой зоне
+TOF_NO_TARGET = 0xFFFF  # отражения нет: в поле датчика пусто
 SOC_UNKNOWN = 0xFF
 REBOOT_KEY = 0xB007
 ALL_FANS = 0xFF
@@ -118,6 +120,7 @@ ERR_TX_DROPPED = 1 << 6
 ERR_RX_ERRORS = 1 << 7
 ERR_WATCHDOG_RESET = 1 << 8
 ERR_ADC_REFERENCE = 1 << 9
+ERR_TOF_SENSOR = 1 << 10
 
 ERROR_NAMES = {
     ERR_TEMP_MUX: "temp_mux",
@@ -130,6 +133,7 @@ ERROR_NAMES = {
     ERR_RX_ERRORS: "rx_errors",
     ERR_WATCHDOG_RESET: "watchdog_reset",
     ERR_ADC_REFERENCE: "adc_reference",
+    ERR_TOF_SENSOR: "tof_sensor",
 }
 
 
@@ -232,7 +236,10 @@ class Load:
 
 @dataclass(frozen=True)
 class Tof:
-    """Сетка расстояний одного дальномера, мм, по строкам; 0 - цели нет."""
+    """Сетка расстояний одного дальномера, мм, по строкам.
+
+    ``TOF_NO_DATA`` - показаниям зоны верить нельзя, ``TOF_NO_TARGET`` - цели нет. Это разные вещи:
+    пустое поле можно считать свободным, зону без данных - нет."""
 
     sensor: int
     cols: int

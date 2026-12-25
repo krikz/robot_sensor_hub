@@ -295,7 +295,7 @@ bool Vl53l5cxSetup::prepare(uint32_t now_ms) {
         break;
     }
     case Op::kWaitBoot:
-        expect(0x0006, 1, 0, 0x01, 0x01);
+        expect(0x0006, 2, 0, 0x81, 0);
         break;
     case Op::kReadNvm:
         queue_send(static_cast<uint16_t>(vl53l5cx::kMailEnd + 1 - sizeof(vl53l5cx::kGetNvmCommand)),
@@ -369,11 +369,13 @@ bool Vl53l5cxSetup::settle(uint32_t now_ms) {
     if (!waited(now_ms, boot ? kBootPauseMs : kAnswerPauseMs)) {
         return false;
     }
-    const bool refused = boot ? (reply_[0] & 0x80) != 0 : (ask_size_ == 4 && reply_[2] >= 0x7F);
+    // При запуске программы бит 80 значит «код в 0007»: отказ - только ненулевой код, нулевой ST принимает.
+    const bool refused = boot ? (reply_[0] & 0x80) != 0 && reply_[1] != 0 : (ask_size_ == 4 && reply_[2] >= 0x7F);
     if (refused) {
         return finish(Outcome::kFailed);
     }
-    if ((reply_[ask_index_] & ask_mask_) == ask_value_) {
+    const bool ready = boot ? (reply_[0] & ask_mask_) != 0 : (reply_[ask_index_] & ask_mask_) == ask_value_;
+    if (ready) {
         phase_ = receive_size_ > 0 ? Phase::kReceive : Phase::kComplete;
         return true;
     }

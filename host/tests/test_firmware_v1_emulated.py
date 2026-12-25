@@ -48,7 +48,7 @@ def test_old_board_introduces_itself(old_board):
     usb.send(m.cmd_get_info())
     got = old_board.run(2500, [usb])[usb]
     info = last(got, m.Info)
-    assert (info.protocol, info.board, info.version) == (m.PROTOCOL_VERSION, m.BOARD_SENSOR_HUB_V1, (3, 2, 0))
+    assert (info.protocol, info.board, info.version) == (m.PROTOCOL_VERSION, m.BOARD_SENSOR_HUB_V1, (3, 3, 0))
     assert info.board_name == "SENSOR_HUB v1.0"
     present = m.CAP_TEMPS | m.CAP_FANS | m.CAP_LOAD
     assert info.capabilities & present == present
@@ -58,7 +58,7 @@ def test_old_board_introduces_itself(old_board):
     old_board.run(300, [uart], heartbeat=False)
     uart.send_text("info")
     lines = texts(old_board.run(600, [uart], heartbeat=False)[uart])
-    assert any("3.2.0" in line and "for SENSOR_HUB v1.0, in hub" in line for line in lines), lines
+    assert any("3.3.0" in line and "for SENSOR_HUB v1.0, in hub" in line for line in lines), lines
 
 
 def test_old_board_fan_pwm_is_direct(old_board):

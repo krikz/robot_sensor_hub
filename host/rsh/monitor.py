@@ -67,9 +67,12 @@ def describe(message: m.Message) -> str:
             return "Load    весов нет"
         return f"Load    {message.grams:.1f} г (отсчёт {message.raw}{', ноль взят' if message.tared else ''})"
     if isinstance(message, m.Tof):
-        valid = [distance for distance in message.distances_mm if distance]
-        nearest = f"{min(valid)} мм" if valid else "цели нет"
-        return f"Tof     дальномер {message.sensor}, {message.cols}x{message.rows}, ближайшее {nearest}"
+        silent = (m.TOF_NO_DATA, m.TOF_NO_TARGET)
+        targets = [distance for distance in message.distances_mm if distance not in silent]
+        nearest = f"ближайшее {min(targets)} мм" if targets else "целей нет"
+        unknown = message.distances_mm.count(m.TOF_NO_DATA)
+        gaps = f", без данных зон {unknown}" if unknown else ""
+        return f"Tof     дальномер {message.sensor}, {message.cols}x{message.rows}, {nearest}{gaps}"
     if isinstance(message, m.Log):
         return f"Log     [{message.level}] {message.text}"
     if isinstance(message, m.Ack):
