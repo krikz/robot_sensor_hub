@@ -6,6 +6,7 @@ import pytest
 
 from rsh import messages as m
 from rsh.codec import Frame
+from rsh.monitor import describe
 
 
 def frame(msg_type, payload):
@@ -38,6 +39,7 @@ def test_status():
 
 def test_error_names_keep_bits_this_host_does_not_know():
     assert m.error_names(m.ERR_ADC_REFERENCE) == ["adc_reference"]
+    assert m.error_names(m.ERR_TOF_MUX | m.ERR_TOF_SENSOR) == ["tof_mux", "tof_sensor"]
     assert m.error_names(m.ERR_TEMP_MUX | (1 << 15)) == ["temp_mux", "bit15"]
     assert m.error_names(0) == []
 
@@ -89,6 +91,20 @@ def test_tof_grid():
     tof = m.parse(frame(m.Msg.TOF, payload))
     assert (tof.sensor, tof.cols, tof.rows, tof.simulated) == (5, 4, 4, True)
     assert tof.distances_mm == distances
+
+
+@pytest.mark.parametrize(
+    "zones, expected",
+    [
+        ([350, 1200, m.TOF_NO_DATA, m.TOF_NO_TARGET] * 4, "ближайшее 350 мм, без данных зон 4"),
+        ([350, m.TOF_NO_TARGET] * 8, "ближайшее 350 мм"),
+        ([m.TOF_NO_TARGET] * 16, "целей нет"),
+        ([m.TOF_NO_DATA] * 16, "целей нет, без данных зон 16"),
+    ],
+)
+def test_monitor_tells_an_empty_view_from_missing_data(zones, expected):
+    tof = m.parse(frame(m.Msg.TOF, struct.pack("<BBBB16H", 2, 4, 4, 0, *zones)))
+    assert describe(tof) == f"Tof     дальномер 2, 4x4, {expected}"
 
 
 @pytest.mark.parametrize("payload", [b"", b"\x00\x04\x04", struct.pack("<BBBB3H", 0, 4, 4, 0, 1, 2, 3), bytes(4)])

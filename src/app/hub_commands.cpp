@@ -14,6 +14,8 @@ namespace {
 
 constexpr uint16_t kMinPeriodMs = 20;
 constexpr uint32_t kRebootDelayMs = 200;   // успеть отдать ответ на команду
+constexpr uint8_t kTofRateMax4x4 = 60;     // быстрее датчик VL53L5CX не меряет
+constexpr uint8_t kTofRateMax8x8 = 15;
 
 // Режет строку по пробелам на месте. Возвращает число слов.
 uint8_t split_words(char* line, char* words[], uint8_t capacity) {
@@ -45,7 +47,7 @@ bool is_word(const char* word, const char* first, const char* second = nullptr) 
 }  // namespace
 
 void Hub::text_reply(Link& link, const char* format, ...) {
-    char text[340];
+    char text[420];
     va_list arguments;
     va_start(arguments, format);
     vsnprintf(text, sizeof(text), format, arguments);
@@ -107,16 +109,25 @@ rsh::AckStatus Hub::command_set_fan(uint8_t fan, uint8_t mode, uint8_t duty) {
 }
 
 rsh::AckStatus Hub::command_set_tof(uint8_t mask, uint8_t side, uint8_t rate_hz) {
-    if (mask != 0 && ((side != 4 && side != 8) || rate_hz == 0 || rate_hz > 60)) {
-        return rsh::AckStatus::kBadValue;
-    }
-    if (mask != 0 && !state_.simulation) {
-        return rsh::AckStatus::kUnavailable;   // драйвера VL53L5CX в этой прошивке ещё нет
-    }
-    state_.tof_mask = mask;
     if (mask != 0) {
+        const uint8_t rate_max = side == 8 ? kTofRateMax8x8 : kTofRateMax4x4;
+        if ((side != 4 && side != 8) || rate_hz == 0 || rate_hz > rate_max) {
+            return rsh::AckStatus::kBadValue;
+        }
+        if (!state_.simulation && !tof_mux_ok_) {
+            return rsh::AckStatus::kUnavailable;   // дальномеры стоят за мультиплексором, а он не отвечает
+        }
         state_.tof_side = side;
         state_.tof_rate_hz = rate_hz;
+    }
+    state_.tof_mask = mask;
+    for (uint8_t sensor = 0; sensor < rsh::kTofSensors; ++sensor) {
+        if (!(mask & (1u << sensor))) {
+            state_.tof[sensor] = TofGrid();
+        }
+    }
+    if (!state_.simulation) {
+        tof_sensors_.request(mask, state_.tof_side, state_.tof_rate_hz);
     }
     return rsh::AckStatus::kOk;
 }
@@ -311,9 +322,9 @@ void Hub::on_text(Link& link, const char* line) {
         const uint8_t rate = count >= 4 ? static_cast<uint8_t>(strtol(words[3], nullptr, 10)) : 5;
         const rsh::AckStatus status = command_set_tof(mask, side, rate);
         if (status == rsh::AckStatus::kUnavailable) {
-            text_reply(link, "rangefinders: no driver in this firmware yet, simulation only");
+            text_reply(link, "rangefinders: their I2C multiplexer does not answer");
         } else {
-            text_reply(link, status == rsh::AckStatus::kOk ? "ok" : "usage: tof <mask hex> [4|8] [hz 1..60]");
+            text_reply(link, status == rsh::AckStatus::kOk ? "ok" : "usage: tof <mask hex> [4|8] [hz 1..60, 8x8 up to 15]");
         }
     } else if (is_word(command, "tare")) {
         text_reply(link, command_tare() == rsh::AckStatus::kOk ? "ok" : "no load cell");

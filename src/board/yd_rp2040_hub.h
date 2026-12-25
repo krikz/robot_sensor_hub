@@ -64,6 +64,7 @@ constexpr uint8_t kTofSclPin = 15;           // /I2C1_SCL
 constexpr uint32_t kTempBusHz = 100000;
 constexpr uint32_t kTofBusHz = 400000;
 constexpr uint8_t kAht30Address = 0x38;
+constexpr uint8_t kTofAddress = 0x29;        // VL53L5CX, заводской адрес: у каждого датчика свой канал
 
 // --- Свободные выводы «GPIO свободного назначения» ---
 constexpr uint8_t kFreePins[7] = {16, 17, 18, 19, 20, 21, 22};

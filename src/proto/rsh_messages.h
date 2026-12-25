@@ -86,6 +86,7 @@ constexpr uint16_t kTxDropped = 1u << 6;    // с прошлого Status отб
 constexpr uint16_t kRxErrors = 1u << 7;     // с прошлого Status приходили битые кадры
 constexpr uint16_t kWatchdogReset = 1u << 8;  // прошлый запуск закончился сторожевым таймером
 constexpr uint16_t kAdc = 1u << 9;         // АЦП не работает: у него нет опорного напряжения
+constexpr uint16_t kTofSensor = 1u << 10;  // включённый дальномер не найден, не запустился или замолчал
 }  // namespace err
 
 // Fans: признаки одного кулера
@@ -119,5 +120,8 @@ constexpr uint8_t kTempChannels = 8;
 constexpr uint8_t kFanCount = 2;
 constexpr uint8_t kTofSensors = 8;
 constexpr uint8_t kTofMaxZones = 64;
+// Расстояние зоны дальномера, когда числа нет.
+constexpr uint16_t kTofNoData = 0;         // измерению нельзя верить
+constexpr uint16_t kTofNoTarget = 0xFFFF;  // датчик смотрел, цели в поле зрения нет
 
 }  // namespace rsh
