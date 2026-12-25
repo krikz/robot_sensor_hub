@@ -214,7 +214,7 @@ bool TofBank::job_done(Vl53l5cxSetup::Job job, Vl53l5cxSetup::Outcome outcome, u
         event->chip_revision = setup_.chip_revision();
         news = before != Trouble::kWrongChip;
     } else {
-        // Паузы 2, 4, 8, 16, 30 секунд: каждый запуск занимает шину на три секунды.
+        // Паузы 2, 4, 8, 16, 30 секунд: каждый запуск занимает шину на четыре секунды.
         const uint8_t shift = sensor.failures < 4 ? sensor.failures : 4;
         const uint8_t doubled = static_cast<uint8_t>(2u << shift);
         event->retry_s = doubled < kRetryMaxS ? doubled : kRetryMaxS;

@@ -255,3 +255,14 @@ def emulator_factory():
 def emulator(emulator_factory):
     """Свежий запуск прошивки на голом модуле; хосты подключаются в самой проверке."""
     return emulator_factory()
+
+
+@pytest.fixture(scope="module")
+def shared_emulator():
+    """Один запуск прошивки на все проверки файла - там, где долго запускается само «железо» вокруг неё."""
+    reason = _missing(FIRMWARE)
+    if reason:
+        pytest.skip(reason)
+    instance = _start(())
+    yield instance
+    instance.close()
