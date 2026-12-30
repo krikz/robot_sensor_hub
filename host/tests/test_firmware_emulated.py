@@ -287,7 +287,7 @@ def test_text_commands_for_a_human(emulator):
     uart.send_text("info")
     lines = texts(emulator.run(600, [uart], heartbeat=False)[uart])
     assert any(line.startswith("commands:") for line in lines)
-    assert any("3.3.0" in line and "hub v2.0, bare module" in line for line in lines)
+    assert any("3.4.0" in line and "hub v2.0, bare module" in line for line in lines)
 
     uart.send_text("sim on 5")
     uart.send_text("text")
