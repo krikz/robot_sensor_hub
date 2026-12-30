@@ -48,6 +48,7 @@ Hub::Hub()
       temp_mux_(Wire, board::kMuxAddress, board::kTempMuxResetPin),
       tof_mux_(Wire1, board::kMuxAddress, board::kTofMuxResetPin),
       temp_sensors_(temp_mux_),
+      gas_sensor_(temp_mux_, board::kGasChannel),
       tof_sensors_(tof_mux_),
       dock_detector_(board::kDockPresentMv, board::kDockPresentMv * 3 / 4, 3),
       estop_line_(board::kEstopSettleMs),
@@ -56,7 +57,8 @@ Hub::Hub()
                {rsh::Msg::kTemps, 1000, 200},
                {rsh::Msg::kFans, 500, 100},
                {rsh::Msg::kPower, 500, 350},
-               {rsh::Msg::kLoad, 500, 450}} {}
+               {rsh::Msg::kLoad, 500, 450},
+               {rsh::Msg::kHazard, board::kHasHazardSensors ? 1000 : 0, 600}} {}
 
 void Hub::begin() {
     reset_reason_ = static_cast<uint8_t>(rp2040.getResetReason());
@@ -85,6 +87,9 @@ void Hub::begin() {
         digitalWrite(board::kPowerOffPin, LOW);   // сначала ноль, потом выход: ни одного лишнего импульса
         pinMode(board::kPowerOffPin, OUTPUT);
         pinMode(board::kEstopPin, INPUT_PULLDOWN);   // оборванный провод - то же, что нажатый грибок
+    }
+    if (board::kHasHazardSensors) {
+        water_sensors_.begin();
     }
 
     now_ms_ = millis();
@@ -136,6 +141,7 @@ void Hub::loop() {
     }
 
     poll_power_board(now_ms);
+    poll_hazards(now_ms);
 
     if (now_ms - last_second_ms_ >= 1000) {
         last_second_ms_ = now_ms;
@@ -190,7 +196,7 @@ bool Hub::any_host_alive(uint32_t now_ms) const {
 // Модуль стоит в плате хаба, если отвечает хотя бы один мультиплексор I2C. Признак
 // не снимается до перезапуска: пропавший мультиплексор - это авария, а не «голый модуль».
 void Hub::probe_hub(uint32_t now_ms) {
-    if (state_.simulation || temp_sensors_.busy()) {
+    if (state_.simulation || temp_sensors_.busy() || gas_sensor_.busy()) {
         return;
     }
     if (now_ms - last_probe_ms_ < kProbePeriodMs) {
@@ -208,6 +214,7 @@ void Hub::probe_hub(uint32_t now_ms) {
     if (!temp_mux_ok_) {
         state_.errors |= rsh::err::kTempMux;
         temp_mux_.hard_reset();
+        gas_sensor_.forget();
         for (TempChannel& channel : state_.temps) {
             channel.present = false;
             channel.temp_c100 = rsh::kTempInvalid;
@@ -232,12 +239,27 @@ void Hub::sample_real(uint32_t now_ms) {
     for (uint8_t fan = 0; fan < rsh::kFanCount; ++fan) {
         state_.fans[fan].rpm = fans_.rpm(fan);
     }
-    if (temp_sensors_.busy() && temp_sensors_.poll(now_ms, state_) && temp_sensors_.mux_failed()) {
-        state_.errors |= rsh::err::kTempMux;
-    }
+    sample_temp_bus(now_ms);
     scale_.poll(now_ms);
     if (tof_mux_ok_) {
         sample_rangefinders(now_ms);
+    }
+}
+
+// Шина датчиков температуры: раз в секунду круг по AHT30 и сразу за ним - измерение газа.
+void Hub::sample_temp_bus(uint32_t now_ms) {
+    if (!temp_sensors_.busy()) {
+        gas_sensor_.poll(now_ms);
+        return;
+    }
+    if (!temp_sensors_.poll(now_ms, state_)) {
+        return;
+    }
+    if (temp_sensors_.mux_failed()) {
+        state_.errors |= rsh::err::kTempMux;
+    } else if (board::kHasHazardSensors) {
+        const TempChannel& nearby = state_.temps[board::kGasChannel];
+        gas_sensor_.start(nearby.temp_c100, nearby.rh_half_pct);
     }
 }
 
@@ -319,6 +341,41 @@ void Hub::poll_power_board(uint32_t now_ms) {
     if (power_board.seen != before.seen || power_board.estop != before.estop ||
         power_board.power_off != before.power_off) {
         status_changed_ = true;
+    }
+}
+
+// Вода на дне корпуса и газ у батареи. Здесь только показания: что с ними делать, решает хост.
+void Hub::poll_hazards(uint32_t now_ms) {
+    if (!board::kHasHazardSensors) {
+        return;
+    }
+    water_sensors_.poll(now_ms);
+    if (state_.simulation) {
+        return;   // показания выдуманы, настоящие ждут своей очереди
+    }
+    HazardState& hazard = state_.hazard;
+    const uint8_t water = water_sensors_.mask();
+    for (uint8_t sensor = 0; sensor < rsh::kWaterSensors; ++sensor) {
+        const uint8_t bit = static_cast<uint8_t>(1u << sensor);
+        if ((water ^ hazard.water) & bit) {
+            log((water & bit) ? 2 : 1, "water sensor %u: %s", sensor, (water & bit) ? "WET" : "dry");
+        }
+    }
+    if (water != hazard.water) {
+        hazard.water = water;
+        status_changed_ = true;
+        water_changed_ = true;
+    }
+
+    const bool had_gas_sensor = hazard.gas_raw != rsh::kGasNone;
+    hazard.gas_raw = gas_sensor_.raw();
+    hazard.gas_heated_s = gas_sensor_.heated_s(now_ms);
+    const bool has_gas_sensor = hazard.gas_raw != rsh::kGasNone;
+    if (has_gas_sensor != had_gas_sensor) {
+        log(has_gas_sensor ? 1 : 2, "gas sensor: %s", has_gas_sensor ? "found" : "lost");
+    }
+    if (gas_sensor_.lost()) {
+        state_.errors |= rsh::err::kGasSensor;
     }
 }
 
@@ -414,6 +471,7 @@ void Hub::set_simulation(bool enabled, uint8_t speed) {
     for (FanState& fan : state_.fans) {
         fan.rpm = 0;
     }
+    state_.hazard = HazardState();
     dock_detector_.force(false);
     power_off_.cancel();   // отсчёт, начатый на выдуманных данных, не должен снять настоящее питание, и наоборот
     if (enabled) {
@@ -466,7 +524,7 @@ void Hub::update_led(uint32_t now_ms) {
         led_.set_mode(drivers::LedMode::kManual);
     } else if (now_ms < 300) {
         led_.set_mode(drivers::LedMode::kBoot);
-    } else if (status_errors_ & ~kSoftErrors) {
+    } else if ((status_errors_ & ~kSoftErrors) || state_.hazard.water) {
         led_.set_mode(drivers::LedMode::kError);
     } else if (state_.simulation) {
         led_.set_mode(drivers::LedMode::kSimulation);

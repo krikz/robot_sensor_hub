@@ -47,7 +47,7 @@ bool is_word(const char* word, const char* first, const char* second = nullptr) 
 }  // namespace
 
 void Hub::text_reply(Link& link, const char* format, ...) {
-    char text[420];
+    char text[460];
     va_list arguments;
     va_start(arguments, format);
     vsnprintf(text, sizeof(text), format, arguments);

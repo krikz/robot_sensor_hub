@@ -41,6 +41,12 @@ struct PowerBoardState {
     bool power_off = false;        // идёт отсчёт или сигнал «выключись»
 };
 
+struct HazardState {
+    uint8_t water = 0;             // бит N - датчик воды N мокрый
+    uint16_t gas_raw = rsh::kGasNone;
+    uint16_t gas_heated_s = 0;     // сколько секунд датчик газа отвечает без перерыва
+};
+
 struct LoadState {
     int32_t raw = 0;
     int32_t grams_x10 = 0;
@@ -60,6 +66,7 @@ struct HubState {
     FanState fans[rsh::kFanCount];
     PowerState power;
     PowerBoardState power_board;
+    HazardState hazard;
     LoadState load;
     TofGrid tof[rsh::kTofSensors];
     uint8_t tof_mask = 0;          // какие дальномеры включены

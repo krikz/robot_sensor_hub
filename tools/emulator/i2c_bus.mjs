@@ -1,4 +1,4 @@
-// Шина I2C платы в эмуляторе: мультиплексор TCA9548A и за ним датчики AHT30 и VL53L5CX.
+// Шина I2C платы в эмуляторе: мультиплексор TCA9548A и за ним датчики AHT30, SGP40 и VL53L5CX.
 //
 // Обмен занимает столько времени, сколько на настоящей шине: девять бит на байт и по биту на START и
 // STOP, частоту задаёт сама прошивка. Поэтому видно, сколько времени цикла съедает шина, и работают
@@ -9,6 +9,9 @@ import { VL53L5CX_ADDRESS, Vl53l5cx } from './vl53l5cx.mjs';
 const CHANNELS = 8;
 const MUX_ADDRESS = 0x70;
 const AHT30_ADDRESS = 0x38;
+const SGP40_ADDRESS = 0x59;
+const SGP40_MEASURE_RAW = 0x260f;
+const SGP40_MEASURE_NANOS = 30e6;
 const BITS_PER_BYTE = 9;
 const I2C_RAW_TX_EMPTY = 1 << 4;
 const RESETS = 0x4000c; // блок сброса узлов RP2040; биты 3 и 4 - I2C0 и I2C1
@@ -74,6 +77,68 @@ class Aht30 {
   stop() {}
 }
 
+// Датчик газа: команда «измерить» с поправкой на влажность и температуру, через 30 мс - сырой отсчёт с CRC.
+// Пока меряет, на свой адрес не отвечает.
+class Sgp40 {
+  constructor(now) {
+    this.now = now;
+    this.present = false;
+    this.raw = 30000;
+    this.corrupt = false;
+    this.hang = false;
+    this.received = [];
+    this.answer = [];
+    this.readyNanos = 0;
+    this.measurements = 0;
+    this.humidity = null; // последняя поправка: влажность, %, и температура, °C
+    this.temp = null;
+    this.violations = [];
+  }
+
+  begin(isRead) {
+    if (this.now() < this.readyNanos) {
+      this.violations.push(isRead ? 'читают, пока датчик меряет' : 'команда, пока датчик меряет');
+      return false;
+    }
+    if (isRead) {
+      const bytes = [this.raw >> 8, this.raw & 0xff];
+      this.answer = [...bytes, crc8(bytes) ^ (this.corrupt ? 0x5a : 0)];
+    }
+    return true;
+  }
+
+  write(byte) {
+    this.received.push(byte);
+  }
+
+  read() {
+    return this.answer.shift() ?? 0xff;
+  }
+
+  stop() {
+    const bytes = this.received;
+    this.received = [];
+    if (bytes.length === 0) {
+      return;
+    }
+    const word = (at) => (bytes[at] << 8) | bytes[at + 1];
+    const sound = (at) => crc8(bytes.slice(at, at + 2)) === bytes[at + 2];
+    if (bytes.length !== 8 || word(0) !== SGP40_MEASURE_RAW || !sound(2) || !sound(5)) {
+      this.violations.push(`непонятная команда: ${bytes.map((byte) => byte.toString(16)).join(' ')}`);
+      return;
+    }
+    this.humidity = (word(2) / 65535) * 100;
+    this.temp = (word(5) / 65535) * 175 - 45;
+    this.measurements += 1;
+    this.readyNanos = this.now() + SGP40_MEASURE_NANOS;
+  }
+
+  state() {
+    const { measurements, humidity, temp, violations } = this;
+    return { measurements, humidity, temp, violations };
+  }
+}
+
 // Записанный байт управления переключает каналы в конце обмена; вывод RESET отключает их сразу.
 class Tca9548a {
   constructor() {
@@ -113,6 +178,7 @@ export class MuxBus {
     this.sda = mcu.gpio[sda];
     this.mux = new Tca9548a();
     this.sensors = Array.from({ length: CHANNELS }, () => new Aht30());
+    this.gasSensors = Array.from({ length: CHANNELS }, () => new Sgp40(() => clock.nanos));
     this.rangefinders = Array.from({ length: CHANNELS }, () => new Vl53l5cx(() => clock.nanos));
     this.targets = []; // кто ответил на последний адрес
     this.engaged = new Set(); // к кому обращались с прошлого STOP
@@ -176,7 +242,7 @@ export class MuxBus {
 
   // Датчик на включённом канале держит SDA: обмен стоит, пока канал не отключат.
   updateLines() {
-    const connected = [...this.selected(this.sensors), ...this.selected(this.rangefinders)];
+    const connected = [this.sensors, this.gasSensors, this.rangefinders].flatMap((kind) => this.selected(kind));
     const held = this.mux.present && connected.some((device) => device.hang);
     if (held === this.held) {
       return;
@@ -227,6 +293,8 @@ export class MuxBus {
         return [this.mux];
       case AHT30_ADDRESS:
         return this.selected(this.sensors);
+      case SGP40_ADDRESS:
+        return this.selected(this.gasSensors);
       case VL53L5CX_ADDRESS:
         return this.selected(this.rangefinders);
       default:
@@ -315,6 +383,17 @@ export class MuxBus {
     sensor.corrupt = corrupt ?? false;
     sensor.hang = hang ?? false;
     this.updateLines();
+  }
+
+  configureGasSensor(channel, { present, raw, corrupt }) {
+    const sensor = this.gasSensors[channel];
+    sensor.present = present ?? true;
+    sensor.raw = raw ?? sensor.raw;
+    sensor.corrupt = corrupt ?? false;
+    if (!sensor.present) {
+      this.forget(sensor);
+    }
+    return sensor;
   }
 
   configureRangefinder(channel, options) {

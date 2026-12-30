@@ -15,6 +15,8 @@ constexpr float kFanTauS = 1.5f;
 constexpr uint8_t kFanStartDuty = 20;          // ниже кулер не трогается
 constexpr int32_t kLoadZeroCounts = 84000;
 constexpr float kLoadCountsPerGram = 420.0f;
+constexpr float kCleanAirGas = 30000.0f;
+constexpr uint16_t kGasHeatedS = 3600;         // датчик газа давно прогрет
 constexpr float kTwoPi = 6.2831853f;
 constexpr uint32_t kMaxStepMs = 1000;         // длиннее шаг не бывает; больше - это сбой часов, а не время
 // Общий период всех законов сценария (20, 120, 180 и 600 с). Часы идут по кругу: число с плавающей
@@ -188,6 +190,9 @@ SimMeasurements Simulation::step(HubState& state, uint32_t dt_ms) {
     }
     step_tof(state, dt_ms);
     state.load.present = true;
+    // Сухо и чисто: тревогу имитация не поднимает.
+    state.hazard.gas_raw = static_cast<uint16_t>(kCleanAirGas + noise(15.0f));
+    state.hazard.gas_heated_s = kGasHeatedS;
     return power_at(fmodf(clock_s_, kCycleSeconds));
 }
 

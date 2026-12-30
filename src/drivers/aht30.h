@@ -14,7 +14,6 @@ namespace drivers {
 // Разбор семи байт ответа AHT30. Возвращает false, если не сошлась контрольная сумма
 // или датчик ещё занят. Вынесено отдельно: проверяется тестом без железа.
 bool aht30_parse(const uint8_t data[7], int16_t* temp_c100, uint8_t* rh_half_pct);
-uint8_t aht30_crc8(const uint8_t* data, uint8_t length);
 
 class Aht30Bank {
 public:

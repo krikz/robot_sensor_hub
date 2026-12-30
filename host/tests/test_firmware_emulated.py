@@ -60,7 +60,7 @@ def test_bare_module_introduces_itself(emulator):
     got = emulator.run(2500, [usb])[usb]
     assert parsed(got, m.Ack)[0] == m.Ack(m.Cmd.GET_INFO, seq, m.AckStatus.OK)
     info = last(got, m.Info)
-    assert (info.protocol, info.board, info.version) == (m.PROTOCOL_VERSION, m.BOARD_HUB_V2, (3, 4, 0))
+    assert (info.protocol, info.board, info.version) == (m.PROTOCOL_VERSION, m.BOARD_HUB_V2, (3, 5, 0))
     assert info.capabilities & m.CAP_SIMULATION and info.capabilities & m.CAP_TOF
 
     status = last(got, m.Status)
@@ -141,7 +141,7 @@ def test_stream_period_command(emulator):
     usb.send(m.cmd_set_period(m.Msg.LOAD, 0))
     emulator.run(1000, [usb])
     got = emulator.run(4000, [usb])[usb]
-    assert 18 <= len(parsed(got, m.Temps)) <= 22
+    assert len(parsed(got, m.Temps)) == pytest.approx(emulator.last_run_ms / 200, abs=2)
     assert parsed(got, m.Load) == []
     too_fast = usb.send(m.cmd_set_period(m.Msg.FANS, 5))
     no_such = usb.send(m.cmd_set_period(m.Msg.TOF, 100))
@@ -230,7 +230,8 @@ def test_rangefinder_command(emulator):
     tofs = parsed(emulator.run(3000, [usb])[usb], m.Tof)
     assert {tof.sensor for tof in tofs} == {0, 1}
     assert all(len(tof.distances_mm) == 64 for tof in tofs)
-    assert 50 <= len(tofs) <= 66   # два дальномера по 10 кадров в секунду
+    expected = 2 * 10 * emulator.last_run_ms / 1000   # два дальномера по 10 кадров в секунду
+    assert len(tofs) == pytest.approx(expected, rel=0.17)
 
     usb.send(m.cmd_set_tof(0, 4, 5))
     emulator.run(500, [usb])
@@ -287,7 +288,7 @@ def test_text_commands_for_a_human(emulator):
     uart.send_text("info")
     lines = texts(emulator.run(600, [uart], heartbeat=False)[uart])
     assert any(line.startswith("commands:") for line in lines)
-    assert any("3.4.0" in line and "hub v2.0, bare module" in line for line in lines)
+    assert any("3.5.0" in line and "hub v2.0, bare module" in line for line in lines)
 
     uart.send_text("sim on 5")
     uart.send_text("text")

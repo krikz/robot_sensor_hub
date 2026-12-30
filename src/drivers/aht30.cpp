@@ -3,6 +3,7 @@
 #include <Arduino.h>
 
 #include "board/yd_rp2040_hub.h"
+#include "drivers/crc8.h"
 
 namespace drivers {
 
@@ -12,23 +13,11 @@ constexpr uint8_t kMissesToDrop = 3;      // столько кругов под�
 constexpr uint8_t kStatusBusy = 0x80;
 }  // namespace
 
-// CRC-8 из документации AHT30: полином 0x31, начальное значение 0xFF.
-uint8_t aht30_crc8(const uint8_t* data, uint8_t length) {
-    uint8_t crc = 0xFF;
-    for (uint8_t index = 0; index < length; ++index) {
-        crc ^= data[index];
-        for (uint8_t bit = 0; bit < 8; ++bit) {
-            crc = (crc & 0x80) ? static_cast<uint8_t>((crc << 1) ^ 0x31) : static_cast<uint8_t>(crc << 1);
-        }
-    }
-    return crc;
-}
-
 bool aht30_parse(const uint8_t data[7], int16_t* temp_c100, uint8_t* rh_half_pct) {
     if (data[0] & kStatusBusy) {
         return false;
     }
-    if (aht30_crc8(data, 6) != data[6]) {
+    if (crc8(data, 6) != data[6]) {
         return false;
     }
     const uint32_t raw_humidity = (static_cast<uint32_t>(data[1]) << 12) | (static_cast<uint32_t>(data[2]) << 4) | (data[3] >> 4);

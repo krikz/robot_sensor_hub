@@ -18,6 +18,7 @@ enum class Msg : uint8_t {
     kPower = 0x05,   // 2 Гц и сразу при смене «в доке / заряжаемся»
     kLoad = 0x06,    // 2 Гц: весы
     kTof = 0x07,     // по готовности: один дальномер, сетка расстояний
+    kHazard = 0x08,  // 1 Гц и сразу при смене воды: вода на дне корпуса, газ у батареи
     kLog = 0x0E,     // строка журнала прошивки
     kAck = 0x0F,     // ответ на команду
 };
@@ -62,6 +63,7 @@ constexpr uint16_t kTof = 1u << 4;         // драйвер дальномер�
 constexpr uint16_t kSimulation = 1u << 5;
 constexpr uint16_t kStatusLed = 1u << 6;
 constexpr uint16_t kPowerBoard = 1u << 7;  // умеет снимать питание и видит грибок, если плата питания подключена
+constexpr uint16_t kHazard = 1u << 8;      // читает датчики воды и датчик газа
 }  // namespace cap
 
 // Status.flags
@@ -77,6 +79,7 @@ constexpr uint16_t kFanManual = 1u << 7;    // хотя бы один кулер
 constexpr uint16_t kPowerBoard = 1u << 8;   // видна плата питания: есть и батарея, и 12 В от неё
 constexpr uint16_t kEstop = 1u << 9;        // аварийный грибок нажат; без бита 8 всегда ноль
 constexpr uint16_t kPowerOff = 1u << 10;    // питание скоро снимут: идёт отсчёт или сигнал
+constexpr uint16_t kWater = 1u << 11;       // мокрый хотя бы один датчик воды
 }  // namespace flag
 
 // Status.errors
@@ -93,6 +96,7 @@ constexpr uint16_t kWatchdogReset = 1u << 8;  // прошлый запуск з�
 constexpr uint16_t kAdc = 1u << 9;         // АЦП не работает: у него нет опорного напряжения
 constexpr uint16_t kTofSensor = 1u << 10;  // включённый дальномер не найден, не запустился или замолчал
 constexpr uint16_t kPowerOff = 1u << 11;   // просили снять питание, а плата питания не послушалась
+constexpr uint16_t kGasSensor = 1u << 12;  // датчик газа отвечал и пропал
 }  // namespace err
 
 // Fans: признаки одного кулера
@@ -120,12 +124,15 @@ constexpr uint8_t kTared = 1u << 1;
 constexpr int16_t kTempInvalid = 0x7FFF;
 constexpr uint8_t kHumidityInvalid = 0xFF;
 constexpr uint8_t kSocUnknown = 0xFF;
+// Отсчёт датчика газа, когда датчика нет. В чистом воздухе отсчёт около 30 000, газ его снижает.
+constexpr uint16_t kGasNone = 0xFFFF;
 constexpr uint16_t kRebootKey = 0xB007;
 constexpr uint16_t kPowerOffKey = 0x0FF0;
 
 constexpr uint8_t kTempChannels = 8;
 constexpr uint8_t kFanCount = 2;
 constexpr uint8_t kTofSensors = 8;
+constexpr uint8_t kWaterSensors = 2;
 constexpr uint8_t kTofMaxZones = 64;
 // Расстояние зоны дальномера, когда числа нет.
 constexpr uint16_t kTofNoData = 0;         // измерению нельзя верить

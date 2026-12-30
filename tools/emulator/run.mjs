@@ -6,15 +6,25 @@
 //
 // USB CDC платы выведен на TCP-порт 4001, UART - на 4002 (pyserial: socket://127.0.0.1:4001).
 // Порт 4003 - управление «железом» строками JSON: напряжения на входах АЦП, датчики AHT30 и
-// дальномеры VL53L5CX за мультиплексорами, тахометры, весы, плата питания, кнопка; в ответ - состояние выходов
-// платы, а на команду tof - состояние дальномера.
+// дальномеры VL53L5CX за мультиплексорами, датчики воды и газа, тахометры, весы, плата питания, кнопка; в ответ -
+// состояние выходов платы, а на команды tof и gas - состояние датчика.
 import fs from 'node:fs';
 import net from 'node:net';
 import { GPIOPinState, Simulator, USBCDC } from 'rp2040js';
 import { bootromB1 } from './bootrom.mjs';
 import { MuxBus } from './i2c_bus.mjs';
 
-const PIN = { fanPwm: [2, 0], fanTach: [3, 1], hxData: 6, hxClock: 7, powerOff: 16, estop: 17, key: 24, led: 25 };
+const PIN = {
+  fanPwm: [2, 0],
+  fanTach: [3, 1],
+  hxData: 6,
+  hxClock: 7,
+  powerOff: 16,
+  estop: 17,
+  water: [18, 19],
+  key: 24,
+  led: 25,
+};
 const ADC_V12 = 3;
 const I2C_PINS = [12, 13, 14, 15];
 const FLASH_START = 0x10000000;
@@ -123,6 +133,48 @@ class Hx711 {
   }
 }
 
+// Датчик воды: две дорожки между выводом и землёй. Сухо - вывод поднимает только его же подтяжка, и не сразу:
+// сперва заряжается провод. Мокро - вода сажает его на землю.
+class WaterProbe {
+  constructor(pin, clock) {
+    this.pin = pin;
+    this.clock = clock;
+    this.wet = false;
+    this.pulledUp = false;
+    this.pulledUpNanos = 0;
+    this.sinceNanos = 0;
+    this.charged = clock.createAlarm(() => pin.setInputValue(true));
+    pin.addListener((state) => this.onPull(state === GPIOPinState.InputPullUp));
+  }
+
+  onPull(up) {
+    if (up === this.pulledUp) {
+      return;
+    }
+    this.pulledUp = up;
+    if (up) {
+      this.sinceNanos = this.clock.nanos;
+    } else {
+      this.pulledUpNanos += this.clock.nanos - this.sinceNanos;
+    }
+    this.settle();
+  }
+
+  setWet(wet) {
+    this.wet = wet;
+    this.settle();
+  }
+
+  settle() {
+    this.charged.cancel();
+    if (this.pulledUp && !this.wet) {
+      this.charged.schedule(200e3);
+    } else {
+      this.pin.setInputValue(false);
+    }
+  }
+}
+
 // Плата питания РОББОКСа: сигнал «выключись» длиннее 5 мс снимает питание через 0,8 с, и 12 В хаба пропадают
 // (сам модуль живёт от USB, как на столе). Цепь грибка: единица - не нажат, ноль - нажат или обрыв.
 class PowerBoard {
@@ -226,6 +278,7 @@ const scale = new Hx711(mcu.gpio[PIN.hxData], mcu.gpio[PIN.hxClock], simulator.c
 const powerBoard = new PowerBoard(mcu.gpio[PIN.powerOff], mcu.gpio[PIN.estop], simulator.clock, () => {
   mcu.adc.channelValues[ADC_V12] = 0;
 });
+const waterProbes = PIN.water.map((pin) => new WaterProbe(mcu.gpio[pin], simulator.clock));
 const watchdog = mcu.peripherals[0x40058];
 let watchdogTriggers = 0;
 let halted = false;
@@ -346,6 +399,7 @@ function boardState() {
     i2c_busy_ms: buses.map((bus) => bus.busyNanos / 1e6),
     hx_reads: scale.reads,
     power_board: powerBoard.state(),
+    water_pull_up_ms: waterProbes.map((probe) => probe.pulledUpNanos / 1e6),
     watchdog_triggers: watchdogTriggers,
     halted,
     emulator_warnings: emulatorLog.warnings,
@@ -378,6 +432,11 @@ function handle(command) {
       break;
     case 'aht':
       buses[0].configureSensor(command.channel, command);
+      break;
+    case 'gas':
+      return buses[0].configureGasSensor(command.channel, command).state();
+    case 'water':
+      waterProbes[command.sensor].setWet(command.wet);
       break;
     case 'tof': {
       // Дальномер на канале I2C1; ключи - в Vl53l5cx.configure, log - ещё и журнал записей.
