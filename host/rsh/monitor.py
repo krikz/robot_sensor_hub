@@ -37,6 +37,8 @@ def describe(message: m.Message) -> str:
             marks.append("ГРИБОК НАЖАТ" if message.estop else "грибок не нажат")
         if message.power_off_pending:
             marks.append("СНИМАЕМ ПИТАНИЕ")
+        if message.water:
+            marks.append("ВОДА")
         errors = ", ".join(m.error_names(message.errors)) or "нет"
         chip = "--" if message.chip_temp_c is None else f"{message.chip_temp_c:.1f}"
         return (
@@ -77,6 +79,10 @@ def describe(message: m.Message) -> str:
         unknown = message.distances_mm.count(m.TOF_NO_DATA)
         gaps = f", без данных зон {unknown}" if unknown else ""
         return f"Tof     дальномер {message.sensor}, {message.cols}x{message.rows}, {nearest}{gaps}"
+    if isinstance(message, m.Hazard):
+        water = " ".join("МОКРО" if wet else "сухо" for wet in message.water)
+        gas = "датчика нет" if message.gas_raw is None else f"{message.gas_raw}, отвечает {message.gas_heated_s} с"
+        return f"Hazard  вода: {water}   газ: {gas}"
     if isinstance(message, m.Log):
         return f"Log     [{message.level}] {message.text}"
     if isinstance(message, m.Ack):

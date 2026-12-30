@@ -98,6 +98,21 @@ def test_load():
     assert load == m.Load(raw=-84000, grams=-123.4, present=True, tared=True)
 
 
+def test_hazard():
+    dry = m.parse(frame(m.Msg.HAZARD, struct.pack("<BHH", 0, 30123, 90)))
+    assert dry == m.Hazard(water=(False, False), gas_raw=30123, gas_heated_s=90)
+    wet = m.parse(frame(m.Msg.HAZARD, struct.pack("<BHH", 0b10, m.GAS_NONE, 0)))
+    assert wet.water == (False, True) and wet.gas_raw is None
+    assert describe(dry) == "Hazard  вода: сухо сухо   газ: 30123, отвечает 90 с"
+    assert describe(wet) == "Hazard  вода: сухо МОКРО   газ: датчика нет"
+
+
+def test_status_shows_water():
+    status = m.parse(frame(m.Msg.STATUS, struct.pack("<IHHhHHHBB", 1, m.FLAG_WATER, m.ERR_GAS_SENSOR, 0, 0, 0, 0, 0, 0)))
+    assert status.water and m.error_names(status.errors) == ["gas_sensor"]
+    assert "ВОДА" in describe(status)
+
+
 def test_tof_grid():
     distances = tuple(range(100, 116))
     payload = struct.pack("<BBBB16H", 5, 4, 4, 1, *distances)

@@ -1,35 +1,9 @@
-// Плата питания РОББОКСа: цепь аварийного грибка и «снять питание». Чистая логика без железа.
+// Плата питания РОББОКСа: «снять питание». Чистая логика без железа.
 #pragma once
 
 #include <stdint.h>
 
 namespace app {
-
-// Уровень с выдержкой: смена засчитывается, когда продержалась settle_ms подряд. Дребезг контактов
-// и наводка от моторов состояние не переключают.
-class SettledLevel {
-public:
-    explicit SettledLevel(uint16_t settle_ms) : settle_ms_(settle_ms) {}
-
-    bool update(uint32_t now_ms, bool level) {
-        if (level == level_) {
-            changing_ = false;
-        } else if (!changing_) {
-            changing_ = true;
-            since_ms_ = now_ms;
-        } else if (now_ms - since_ms_ >= settle_ms_) {
-            level_ = level;
-            changing_ = false;
-        }
-        return level_;
-    }
-
-private:
-    uint16_t settle_ms_;
-    uint32_t since_ms_ = 0;
-    bool level_ = false;
-    bool changing_ = false;
-};
 
 // «Снять питание»: отсчёт, потом сигнал «выключись» плате питания.
 //

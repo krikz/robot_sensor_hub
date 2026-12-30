@@ -9,6 +9,7 @@
 #include "app/hub_state.h"
 #include "app/link.h"
 #include "app/power_board.h"
+#include "app/settled_level.h"
 #include "app/simulation.h"
 #include "board/yd_rp2040_hub.h"
 #include "drivers/aht30.h"
@@ -16,8 +17,10 @@
 #include "drivers/fans.h"
 #include "drivers/hx711.h"
 #include "drivers/i2c_mux.h"
+#include "drivers/sgp40.h"
 #include "drivers/status_led.h"
 #include "drivers/tof_bank.h"
+#include "drivers/water.h"
 #include "proto/rsh_codec.h"
 #include "proto/rsh_messages.h"
 
@@ -43,14 +46,16 @@ private:
     };
 
     static constexpr uint8_t kLinkCount = 2;
-    static constexpr uint8_t kStreamCount = 5;
+    static constexpr uint8_t kStreamCount = 6;
 
     // --- опрос и расчёты ---
     void probe_hub(uint32_t now_ms);
     void sample_real(uint32_t now_ms);
+    void sample_temp_bus(uint32_t now_ms);
     void sample_rangefinders(uint32_t now_ms);
     void update_power(float v12_v, float dock_v, float battery_v, float current_a, bool current_valid, bool valid);
     void poll_power_board(uint32_t now_ms);
+    void poll_hazards(uint32_t now_ms);
     void update_load(int32_t raw, bool present);
     void control_fans(uint32_t now_ms);
     void apply_duty(uint8_t fan, uint8_t duty);
@@ -62,6 +67,7 @@ private:
 
     // --- телеметрия ---
     void send_telemetry(uint32_t now_ms);
+    void hurry(rsh::Msg type, uint32_t now_ms);
     void broadcast(rsh::FrameWriter& frame, uint32_t now_ms);
     void send_info(Link& link);
     void send_status(uint8_t link_index, uint32_t now_ms);
@@ -69,6 +75,7 @@ private:
     void fill_fans(rsh::FrameWriter& frame) const;
     void fill_power(rsh::FrameWriter& frame) const;
     void fill_load(rsh::FrameWriter& frame) const;
+    void fill_hazard(rsh::FrameWriter& frame) const;
     void send_tof(uint32_t now_ms);
     void send_text_status(Link& link, uint32_t now_ms);
     void report_rangefinder(const drivers::TofEvent& event);
@@ -95,6 +102,8 @@ private:
     drivers::I2cMux temp_mux_;
     drivers::I2cMux tof_mux_;
     drivers::Aht30Bank temp_sensors_;
+    drivers::Sgp40 gas_sensor_;
+    drivers::WaterSensors water_sensors_;
     drivers::TofBank tof_sensors_;
     drivers::Hx711 scale_;
     drivers::StatusLed led_;
@@ -130,7 +139,8 @@ private:
     uint8_t reset_reason_ = 0;
     bool reboot_to_bootloader_ = false;
     bool power_changed_ = false;
-    bool status_changed_ = false;      // грибок или «снимаем питание»: хост узнаёт сразу
+    bool status_changed_ = false;      // грибок, «снимаем питание» или вода: хост узнаёт сразу
+    bool water_changed_ = false;
     bool led_manual_ = false;
     bool key_handled_ = false;
     bool key_seen_released_ = false;   // кнопку видели отпущенной: вывод не прижат к земле с включения

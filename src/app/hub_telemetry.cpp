@@ -58,6 +58,9 @@ uint16_t Hub::status_flags() const {
     if (state_.power_board.power_off) {
         flags |= rsh::flag::kPowerOff;
     }
+    if (state_.hazard.water) {
+        flags |= rsh::flag::kWater;
+    }
     for (const FanState& fan : state_.fans) {
         if (fan.failsafe) {
             flags |= rsh::flag::kFanFailsafe;
@@ -98,6 +101,9 @@ void Hub::send_info(Link& link) {
     }
     if (board::kHasPowerBoard) {
         capabilities |= rsh::cap::kPowerBoard;
+    }
+    if (board::kHasHazardSensors) {
+        capabilities |= rsh::cap::kHazard;
     }
     frame.u16(capabilities);
     frame.bytes(unique.id, sizeof(unique.id));
@@ -205,6 +211,12 @@ void Hub::fill_load(rsh::FrameWriter& frame) const {
     frame.u8(flags);
 }
 
+void Hub::fill_hazard(rsh::FrameWriter& frame) const {
+    frame.u8(state_.hazard.water);
+    frame.u16(state_.hazard.gas_raw);
+    frame.u16(state_.hazard.gas_heated_s);
+}
+
 void Hub::send_tof(uint32_t now_ms) {
     uint8_t sent = 0;
     for (uint8_t sensor = 0; sensor < rsh::kTofSensors && sent < kTofFramesPerLoop; ++sensor) {
@@ -227,6 +239,15 @@ void Hub::send_tof(uint32_t now_ms) {
     }
 }
 
+// Отдать поток в этом же проходе, не дожидаясь расписания; следующий кадр - через полный период.
+void Hub::hurry(rsh::Msg type, uint32_t now_ms) {
+    for (Stream& stream : streams_) {
+        if (stream.type == type) {
+            stream.due_ms = now_ms;
+        }
+    }
+}
+
 void Hub::send_telemetry(uint32_t now_ms) {
     if (static_cast<int32_t>(now_ms - info_due_ms_) >= 0) {
         info_due_ms_ = now_ms + kInfoPeriodMs;
@@ -238,13 +259,12 @@ void Hub::send_telemetry(uint32_t now_ms) {
     }
 
     if (status_changed_) {
-        // Грибок и «снимаем питание» хост узнаёт сразу; следующий Status - через полный период.
         status_changed_ = false;
-        for (Stream& stream : streams_) {
-            if (stream.type == rsh::Msg::kStatus) {
-                stream.due_ms = now_ms;
-            }
-        }
+        hurry(rsh::Msg::kStatus, now_ms);
+    }
+    if (water_changed_) {
+        water_changed_ = false;
+        hurry(rsh::Msg::kHazard, now_ms);
     }
 
     for (Stream& stream : streams_) {
@@ -298,6 +318,12 @@ void Hub::send_telemetry(uint32_t now_ms) {
                 broadcast(frame, now_ms);
                 break;
             }
+            case rsh::Msg::kHazard: {
+                rsh::FrameWriter frame(static_cast<uint8_t>(rsh::Msg::kHazard), 0);
+                fill_hazard(frame);
+                broadcast(frame, now_ms);
+                break;
+            }
             default:
                 break;
         }
@@ -315,7 +341,7 @@ void Hub::send_telemetry(uint32_t now_ms) {
 }
 
 void Hub::send_text_status(Link& link, uint32_t now_ms) {
-    char line[400];
+    char line[440];
     int used = snprintf(line, sizeof(line), "t=%lus%s%s T=", static_cast<unsigned long>(now_ms / 1000),
                         state_.simulation ? " SIM" : "", state_.hub_present ? " hub" : " bare");
     for (const TempChannel& channel : state_.temps) {
@@ -348,6 +374,14 @@ void Hub::send_text_status(Link& link, uint32_t now_ms) {
     if (state_.power_board.power_off && used < static_cast<int>(sizeof(line))) {
         used += snprintf(line + used, sizeof(line) - used, " poweroff=%lus",
                          static_cast<unsigned long>(power_off_.seconds_left(now_ms)));
+    }
+    for (uint8_t sensor = 0; sensor < rsh::kWaterSensors; ++sensor) {
+        if ((state_.hazard.water & (1u << sensor)) && used < static_cast<int>(sizeof(line))) {
+            used += snprintf(line + used, sizeof(line) - used, " WATER%u", sensor);
+        }
+    }
+    if (state_.hazard.gas_raw != rsh::kGasNone && used < static_cast<int>(sizeof(line))) {
+        used += snprintf(line + used, sizeof(line) - used, " gas=%u", state_.hazard.gas_raw);
     }
     for (uint8_t sensor = 0; sensor < rsh::kTofSensors; ++sensor) {
         if (!(state_.tof_mask & (1u << sensor)) || used + 1 >= static_cast<int>(sizeof(line))) {

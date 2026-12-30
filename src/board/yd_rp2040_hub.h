@@ -24,6 +24,8 @@ constexpr bool kHasTofBus = false;
 constexpr bool kHasPowerInputs = false;
 // Плата питания РОББОКСа к этой плате не подключается: её проводов здесь нет.
 constexpr bool kHasPowerBoard = false;
+// Разъёмов под датчики воды и газа тоже нет.
+constexpr bool kHasHazardSensors = false;
 #else
 constexpr rsh::Board kBoardId = rsh::Board::kYdRp2040Hub;
 constexpr const char* kBoardName = "hub v2.0";
@@ -31,6 +33,7 @@ constexpr bool kFanPwmInverted = true;
 constexpr bool kHasTofBus = true;
 constexpr bool kHasPowerInputs = true;
 constexpr bool kHasPowerBoard = true;
+constexpr bool kHasHazardSensors = true;
 #endif
 
 // --- Кулеры (разъёмы «Кулер 0», «Кулер 1») ---
@@ -74,8 +77,13 @@ constexpr uint8_t kPowerOffPin = 16;         // «выключись»: высо
 constexpr uint8_t kEstopPin = 17;            // цепь аварийного грибка: 3,1 В - не нажат, 0 - нажат или обрыв
 constexpr uint16_t kEstopSettleMs = 20;
 
+// --- Датчики воды и газа ---
+constexpr uint8_t kWaterPin[2] = {18, 19};   // разъёмы «IO18» и «IO19»: дорожки датчика - между s и «-»
+constexpr uint8_t kGasAddress = 0x59;        // SGP40
+constexpr uint8_t kGasChannel = 2;           // порт J3, рядом с датчиком температуры батареи
+
 // --- Свободные выводы «GPIO свободного назначения» ---
-constexpr uint8_t kFreePins[5] = {18, 19, 20, 21, 22};
+constexpr uint8_t kFreePins[3] = {20, 21, 22};
 
 // --- На самом модуле YD-RP2040 ---
 constexpr uint8_t kRgbLedPin = 23;           // WS2812
