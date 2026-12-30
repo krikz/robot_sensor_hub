@@ -30,6 +30,8 @@ FIRMWARE_V1 = ROOT / ".pio" / "build" / "yd_rp2040_v1" / "firmware.uf2"
 WALL_PER_VIRTUAL = 25.0
 #: Сколько раз пробовать запустить эмулятор, если порт перехватили между выбором и запуском.
 START_ATTEMPTS = 3
+#: Сколько настенных секунд подряд читать одну линию.
+POLL_LIMIT_S = 0.05
 
 
 class Board:
@@ -81,9 +83,14 @@ class Host:
         self._socket.sendall(line.encode("ascii") + b"\r\n")
 
     def poll(self) -> List[Union[Frame, str]]:
-        """Что успело прийти к этому моменту."""
+        """Что успело прийти к этому моменту.
+
+        Не дольше ``POLL_LIMIT_S``: на быстрой машине плата шлёт чаще, чем кончается ожидание, и без
+        предела чтение не возвращалось бы, пока время прошивки уходит вперёд.
+        """
         found: List[Union[Frame, str]] = []
-        while True:
+        limit = time.monotonic() + POLL_LIMIT_S
+        while time.monotonic() < limit:
             try:
                 data = self._socket.recv(8192)
             except socket.timeout:
@@ -105,6 +112,8 @@ class Emulator:
         self.uart_port = uart_port
         self.board = Board(control_port)
         self._hosts: List[Host] = []
+        #: Сколько времени прошивки на самом деле прошло за последний ``run``: он чуть длиннее заказанного.
+        self.last_run_ms = 0.0
 
     def usb(self) -> Host:
         return self._open(self.usb_port)
@@ -143,6 +152,7 @@ class Emulator:
             time.sleep(0.01)
         for host in hosts:
             received[host].extend(host.poll())
+        self.last_run_ms = self.board.now_ms() - start_ms
         return received
 
     def close(self) -> None:
