@@ -44,6 +44,19 @@ def test_error_names_keep_bits_this_host_does_not_know():
     assert m.error_names(0) == []
 
 
+def test_status_tells_a_pressed_estop_from_an_unknown_one():
+    def status(flags):
+        return m.parse(frame(m.Msg.STATUS, struct.pack("<IHHhHHHBB", 1, flags, 0, 3000, 0, 0, 0, 0, 0)))
+
+    assert status(0).estop is None
+    assert status(m.FLAG_ESTOP).estop is None, "без платы питания бит ничего не значит"
+    assert status(m.FLAG_POWER_BOARD).estop is False
+    assert status(m.FLAG_POWER_BOARD | m.FLAG_ESTOP).estop is True
+    assert status(m.FLAG_POWER_OFF).power_off_pending and not status(0).power_off_pending
+    assert "ГРИБОК НАЖАТ" in describe(status(m.FLAG_POWER_BOARD | m.FLAG_ESTOP))
+    assert "грибок" not in describe(status(0)).lower()
+
+
 def test_status_without_chip_temperature():
     payload = struct.pack("<IHHhHHHBB", 1, 0, 0, m.TEMP_INVALID, 0, 0, 0, 0, 0)
     assert m.parse(frame(m.Msg.STATUS, payload)).chip_temp_c is None
@@ -153,3 +166,8 @@ def test_command_payloads():
     assert m.cmd_set_sim(True, 10) == (m.Cmd.SET_SIM, bytes([1, 10]))
     assert m.cmd_set_led(1, 2, 3) == (m.Cmd.SET_LED, bytes([1, 1, 2, 3]))
     assert m.cmd_reboot(True) == (m.Cmd.REBOOT, bytes([1, 0x07, 0xB0]))
+    assert m.cmd_power_off(25) == (m.Cmd.POWER_OFF, bytes([25, 0xF0, 0x0F]))
+    assert m.cmd_cancel_power_off() == (m.Cmd.POWER_OFF, bytes([0, 0xF0, 0x0F]))
+    for seconds in (0, -1, 256):
+        with pytest.raises(ValueError):
+            m.cmd_power_off(seconds)

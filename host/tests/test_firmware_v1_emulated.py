@@ -48,17 +48,18 @@ def test_old_board_introduces_itself(old_board):
     usb.send(m.cmd_get_info())
     got = old_board.run(2500, [usb])[usb]
     info = last(got, m.Info)
-    assert (info.protocol, info.board, info.version) == (m.PROTOCOL_VERSION, m.BOARD_SENSOR_HUB_V1, (3, 3, 0))
+    assert (info.protocol, info.board, info.version) == (m.PROTOCOL_VERSION, m.BOARD_SENSOR_HUB_V1, (3, 4, 0))
     assert info.board_name == "SENSOR_HUB v1.0"
     present = m.CAP_TEMPS | m.CAP_FANS | m.CAP_LOAD
     assert info.capabilities & present == present
-    assert not info.capabilities & (m.CAP_POWER | m.CAP_TOF), "на старой плате нет входов АЦП и дальномеров"
+    missing = m.CAP_POWER | m.CAP_TOF | m.CAP_POWER_BOARD
+    assert not info.capabilities & missing, "на старой плате нет входов АЦП, дальномеров и платы питания"
 
     uart = old_board.uart()
     old_board.run(300, [uart], heartbeat=False)
     uart.send_text("info")
     lines = texts(old_board.run(600, [uart], heartbeat=False)[uart])
-    assert any("3.3.0" in line and "for SENSOR_HUB v1.0, in hub" in line for line in lines), lines
+    assert any("3.4.0" in line and "for SENSOR_HUB v1.0, in hub" in line for line in lines), lines
 
 
 def test_old_board_fan_pwm_is_direct(old_board):
@@ -123,6 +124,20 @@ def test_old_board_ignores_floating_adc_inputs(old_board):
     assert statuses[-1].hub_present
     assert not any(status.flags & (m.FLAG_DOCKED | m.FLAG_CHARGING | m.FLAG_V12_OK) for status in statuses)
     assert error_names_seen(got) == set()
+
+
+def test_old_board_never_signals_the_power_board(old_board):
+    """Проводов платы питания на старой плате нет: команда отклоняется, вывод GP16 не трогается."""
+    usb = old_board.usb()
+    usb.send(m.cmd_get_info())
+    old_board.run(1500, [usb])
+    asked = usb.send(m.cmd_power_off(1))
+    got = old_board.run(2500, [usb])[usb]
+    acks = {ack.seq: ack.status for ack in parsed(got, m.Ack)}
+    assert acks[asked] == m.AckStatus.UNAVAILABLE
+    assert all(status.estop is None and not status.power_off_pending for status in parsed(got, m.Status))
+    power_board = old_board.board.state()["power_board"]
+    assert not power_board["signal"] and power_board["finished_signals_ms"] == []
 
 
 def test_old_board_does_not_need_the_adc_reference(emulator_factory):

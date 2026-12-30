@@ -35,6 +35,7 @@ enum class Cmd : uint8_t {
     kSetSim = 0x88,       // u8 включить, u8 ускорение времени (0 - не менять)
     kSetLed = 0x89,       // u8 режим (0 - состояние платы, 1 - цвет хоста), u8 r, u8 g, u8 b
     kReboot = 0x8A,       // u8 цель (0 - перезапуск, 1 - загрузчик UF2), u16 ключ 0xB007
+    kPowerOff = 0x8B,     // u8 через сколько секунд снять питание со всего робота (0 - отменить), u16 ключ 0x0FF0
 };
 
 enum class AckStatus : uint8_t {
@@ -60,6 +61,7 @@ constexpr uint16_t kLoad = 1u << 3;
 constexpr uint16_t kTof = 1u << 4;         // драйвер дальномеров в прошивке есть
 constexpr uint16_t kSimulation = 1u << 5;
 constexpr uint16_t kStatusLed = 1u << 6;
+constexpr uint16_t kPowerBoard = 1u << 7;  // умеет снимать питание и видит грибок, если плата питания подключена
 }  // namespace cap
 
 // Status.flags
@@ -72,6 +74,9 @@ constexpr uint16_t kDocked = 1u << 4;
 constexpr uint16_t kCharging = 1u << 5;
 constexpr uint16_t kTofActive = 1u << 6;    // хотя бы один дальномер выдаёт кадры
 constexpr uint16_t kFanManual = 1u << 7;    // хотя бы один кулер управляется хостом
+constexpr uint16_t kPowerBoard = 1u << 8;   // видна плата питания: есть и батарея, и 12 В от неё
+constexpr uint16_t kEstop = 1u << 9;        // аварийный грибок нажат; без бита 8 всегда ноль
+constexpr uint16_t kPowerOff = 1u << 10;    // питание скоро снимут: идёт отсчёт или сигнал
 }  // namespace flag
 
 // Status.errors
@@ -87,6 +92,7 @@ constexpr uint16_t kRxErrors = 1u << 7;     // с прошлого Status при
 constexpr uint16_t kWatchdogReset = 1u << 8;  // прошлый запуск закончился сторожевым таймером
 constexpr uint16_t kAdc = 1u << 9;         // АЦП не работает: у него нет опорного напряжения
 constexpr uint16_t kTofSensor = 1u << 10;  // включённый дальномер не найден, не запустился или замолчал
+constexpr uint16_t kPowerOff = 1u << 11;   // просили снять питание, а плата питания не послушалась
 }  // namespace err
 
 // Fans: признаки одного кулера
@@ -115,6 +121,7 @@ constexpr int16_t kTempInvalid = 0x7FFF;
 constexpr uint8_t kHumidityInvalid = 0xFF;
 constexpr uint8_t kSocUnknown = 0xFF;
 constexpr uint16_t kRebootKey = 0xB007;
+constexpr uint16_t kPowerOffKey = 0x0FF0;
 
 constexpr uint8_t kTempChannels = 8;
 constexpr uint8_t kFanCount = 2;

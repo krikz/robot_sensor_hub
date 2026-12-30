@@ -35,6 +35,12 @@ struct PowerState {
     bool current_valid = false;
 };
 
+struct PowerBoardState {
+    bool seen = false;             // видны и батарея, и 12 В от платы питания
+    bool estop = false;            // грибок нажат; пока плату не видно - всегда false
+    bool power_off = false;        // идёт отсчёт или сигнал «выключись»
+};
+
 struct LoadState {
     int32_t raw = 0;
     int32_t grams_x10 = 0;
@@ -53,6 +59,7 @@ struct HubState {
     TempChannel temps[rsh::kTempChannels];
     FanState fans[rsh::kFanCount];
     PowerState power;
+    PowerBoardState power_board;
     LoadState load;
     TofGrid tof[rsh::kTofSensors];
     uint8_t tof_mask = 0;          // какие дальномеры включены

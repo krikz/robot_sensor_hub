@@ -22,12 +22,15 @@ constexpr bool kFanPwmInverted = false;
 constexpr bool kHasTofBus = false;
 // Делителей на GP26..GP29 нет, входы висят в воздухе: показания АЦП - мусор, «док» и батарея не измеряются.
 constexpr bool kHasPowerInputs = false;
+// Плата питания РОББОКСа к этой плате не подключается: её проводов здесь нет.
+constexpr bool kHasPowerBoard = false;
 #else
 constexpr rsh::Board kBoardId = rsh::Board::kYdRp2040Hub;
 constexpr const char* kBoardName = "hub v2.0";
 constexpr bool kFanPwmInverted = true;
 constexpr bool kHasTofBus = true;
 constexpr bool kHasPowerInputs = true;
+constexpr bool kHasPowerBoard = true;
 #endif
 
 // --- Кулеры (разъёмы «Кулер 0», «Кулер 1») ---
@@ -66,8 +69,13 @@ constexpr uint32_t kTofBusHz = 400000;
 constexpr uint8_t kAht30Address = 0x38;
 constexpr uint8_t kTofAddress = 0x29;        // VL53L5CX, заводской адрес: у каждого датчика свой канал
 
+// --- Плата питания РОББОКСа (выводы «IO16» и «IO17») ---
+constexpr uint8_t kPowerOffPin = 16;         // «выключись»: высокий уровень зажигает оптопару на плате питания
+constexpr uint8_t kEstopPin = 17;            // цепь аварийного грибка: 3,1 В - не нажат, 0 - нажат или обрыв
+constexpr uint16_t kEstopSettleMs = 20;
+
 // --- Свободные выводы «GPIO свободного назначения» ---
-constexpr uint8_t kFreePins[7] = {16, 17, 18, 19, 20, 21, 22};
+constexpr uint8_t kFreePins[5] = {18, 19, 20, 21, 22};
 
 // --- На самом модуле YD-RP2040 ---
 constexpr uint8_t kRgbLedPin = 23;           // WS2812
@@ -83,8 +91,9 @@ constexpr float kAdcReferenceMv = 3300.0f;
 constexpr float kAdcFullScale = 4095.0f;
 
 // Док и батарея: разностный усилитель MCP6002, 1 МОм на входах и 56 кОм в обратной связи.
-// Усиление 0,056: 42 В дают 2,35 В на входе АЦП, предел измерения 59 В.
-constexpr float kHighVoltageGain = 56.0f / 1000.0f;
+// Плата питания ставит в каждый провод ещё по 10 кОм, чтобы замкнувший провод ничего не сжёг.
+// Усиление 0,0554: 42 В дают 2,33 В на входе АЦП, предел измерения 59 В.
+constexpr float kHighVoltageGain = 56.0f / (1000.0f + 10.0f);
 // Клемма 12 В: делитель 100 кОм / 20 кОм.
 constexpr float kV12Divider = 20.0f / (100.0f + 20.0f);
 // Датчик тока (разъём «ТОК», выход 0..5 В): делитель 10 кОм / 20 кОм.
