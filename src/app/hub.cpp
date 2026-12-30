@@ -50,6 +50,7 @@ Hub::Hub()
       temp_sensors_(temp_mux_),
       tof_sensors_(tof_mux_),
       dock_detector_(board::kDockPresentMv, board::kDockPresentMv * 3 / 4, 3),
+      estop_line_(board::kEstopSettleMs),
       // Потоки разнесены по фазе, чтобы кадры не уходили пачкой в одну миллисекунду.
       streams_{{rsh::Msg::kStatus, 1000, 0},
                {rsh::Msg::kTemps, 1000, 200},
@@ -80,6 +81,11 @@ void Hub::begin() {
         tof_mux_.begin(board::kTofSdaPin, board::kTofSclPin, board::kTofBusHz);
     }
     pinMode(board::kUserKeyPin, INPUT_PULLUP);
+    if (board::kHasPowerBoard) {
+        digitalWrite(board::kPowerOffPin, LOW);   // сначала ноль, потом выход: ни одного лишнего импульса
+        pinMode(board::kPowerOffPin, OUTPUT);
+        pinMode(board::kEstopPin, INPUT_PULLDOWN);   // оборванный провод - то же, что нажатый грибок
+    }
 
     now_ms_ = millis();
     last_probe_ms_ = now_ms_ - kProbePeriodMs;   // первый поиск платы хаба - сразу
@@ -128,6 +134,8 @@ void Hub::loop() {
             }
         }
     }
+
+    poll_power_board(now_ms);
 
     if (now_ms - last_second_ms_ >= 1000) {
         last_second_ms_ = now_ms;
@@ -272,6 +280,48 @@ void Hub::update_power(float v12_v, float dock_v, float battery_v, float current
     }
 }
 
+// Плата питания: грибок и «снять питание». Вывод «выключись» дёргает только эта функция.
+void Hub::poll_power_board(uint32_t now_ms) {
+    if (!board::kHasPowerBoard) {
+        return;
+    }
+    const PowerBoardState before = state_.power_board;
+    PowerBoardState& power_board = state_.power_board;
+    const bool line_closed = estop_line_.update(now_ms, digitalRead(board::kEstopPin) == HIGH);
+    // Цепь грибка питается от 12 В этой же платы. Без них ноль на выводе ничего не значит, поэтому
+    // о грибке хаб говорит, только когда плату питания видно.
+    power_board.seen = state_.power.v12_ok && state_.power.battery_mv >= kBatteryPresentMv;
+    power_board.estop = power_board.seen && !state_.simulation && !line_closed;
+
+    switch (power_off_.update(now_ms, state_.power.v12_ok)) {
+        case PowerOff::Event::kSignal:
+            if (state_.simulation) {
+                power_off_.cancel();
+                log(1, "power off: simulation, the pin stays low");
+            } else {
+                log(2, "power off: signal to the power board");
+            }
+            break;
+        case PowerOff::Event::kDone:
+            log(1, "power off: done, 12 V is gone");
+            break;
+        case PowerOff::Event::kFailed:
+            log(3, "power off: FAILED, 12 V is still here after %u signals", PowerOff::kAttempts);
+            break;
+        case PowerOff::Event::kNone:
+            break;
+    }
+    digitalWrite(board::kPowerOffPin, power_off_.signal() ? HIGH : LOW);
+    power_board.power_off = power_off_.pending();
+    if (power_off_.failed()) {
+        state_.errors |= rsh::err::kPowerOff;
+    }
+    if (power_board.seen != before.seen || power_board.estop != before.estop ||
+        power_board.power_off != before.power_off) {
+        status_changed_ = true;
+    }
+}
+
 void Hub::update_load(int32_t raw, bool present) {
     LoadState& load = state_.load;
     load.present = present;
@@ -365,6 +415,7 @@ void Hub::set_simulation(bool enabled, uint8_t speed) {
         fan.rpm = 0;
     }
     dock_detector_.force(false);
+    power_off_.cancel();   // отсчёт, начатый на выдуманных данных, не должен снять настоящее питание, и наоборот
     if (enabled) {
         simulation_.reset();
         last_sim_ms_ = now_ms_;

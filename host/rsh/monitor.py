@@ -33,6 +33,10 @@ def describe(message: m.Message) -> str:
         if message.simulation:
             marks.append(f"ИМИТАЦИЯ x{message.sim_speed}")
         marks.append("в плате хаба" if message.hub_present else "голый модуль")
+        if message.estop is not None:
+            marks.append("ГРИБОК НАЖАТ" if message.estop else "грибок не нажат")
+        if message.power_off_pending:
+            marks.append("СНИМАЕМ ПИТАНИЕ")
         errors = ", ".join(m.error_names(message.errors)) or "нет"
         chip = "--" if message.chip_temp_c is None else f"{message.chip_temp_c:.1f}"
         return (
@@ -91,6 +95,8 @@ def build_commands(arguments: argparse.Namespace) -> List[Tuple[int, bytes]]:
         commands.append(m.cmd_set_fan(fan, duty))
     if arguments.tare:
         commands.append(m.cmd_tare())
+    if arguments.power_off is not None:
+        commands.append(m.cmd_power_off(arguments.power_off) if arguments.power_off else m.cmd_cancel_power_off())
     if arguments.bootloader:
         commands.append(m.cmd_reboot(to_bootloader=True))
     return commands
@@ -152,6 +158,13 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--fan", nargs=2, metavar=("КУЛЕР", "ПРОЦЕНТ"), help="кулер 0, 1 или all; 0..100 или auto")
     parser.add_argument("--tare", action="store_true", help="взять ноль весов")
     parser.add_argument("--tof", action="store_true", help="показывать кадры дальномеров")
+    parser.add_argument(
+        "--power-off",
+        type=int,
+        choices=range(256),
+        metavar="СЕКУНД",
+        help="снять питание со всего робота через 1..255 секунд; 0 - отменить",
+    )
     parser.add_argument("--bootloader", action="store_true", help="перевести плату в загрузчик UF2")
     return run(parser.parse_args(argv))
 

@@ -141,6 +141,23 @@ rsh::AckStatus Hub::command_tare() {
     return rsh::AckStatus::kOk;
 }
 
+// Снять питание со всего робота через seconds секунд; 0 - отменить.
+rsh::AckStatus Hub::command_power_off(uint8_t seconds) {
+    if (seconds == 0) {
+        if (power_off_.pending()) {
+            log(1, "power off: cancelled");
+        }
+        power_off_.cancel();
+        return rsh::AckStatus::kOk;
+    }
+    if (!state_.power_board.seen) {
+        return rsh::AckStatus::kUnavailable;   // платы питания не видно: снимать питание некому
+    }
+    power_off_.schedule(now_ms_, seconds);
+    log(2, "power off: in %u s", seconds);
+    return rsh::AckStatus::kOk;
+}
+
 rsh::AckStatus Hub::execute(const rsh::Frame& frame) {
     rsh::PayloadReader in(frame.payload, frame.length);
     switch (static_cast<rsh::Cmd>(frame.type)) {
@@ -265,6 +282,18 @@ rsh::AckStatus Hub::execute(const rsh::Frame& frame) {
             return rsh::AckStatus::kOk;
         }
 
+        case rsh::Cmd::kPowerOff: {
+            const uint8_t seconds = in.u8();
+            const uint16_t key = in.u16();
+            if (!in.complete()) {
+                return rsh::AckStatus::kBadLength;
+            }
+            if (key != rsh::kPowerOffKey) {
+                return rsh::AckStatus::kBadValue;
+            }
+            return command_power_off(seconds);
+        }
+
         case rsh::Cmd::kHeartbeat:
             return rsh::AckStatus::kOk;
     }
@@ -284,7 +313,8 @@ void Hub::on_text(Link& link, const char* line) {
 
     if (is_word(command, "help", "?")) {
         text_reply(link, "commands: info | text | bin | sim on|off [speed 1..60] | fan <0|1|all> <0..100|auto> | "
-                         "tof <mask hex> [4|8] [hz] | tare | adc | reboot | boot (UF2 loader)");
+                         "tof <mask hex> [4|8] [hz] | tare | adc | poweroff <seconds 1..255>|cancel | reboot | "
+                         "boot (UF2 loader)");
     } else if (is_word(command, "info")) {
         text_reply(link, "robot_sensor_hub %d.%d.%d protocol %d build %08lx board YD-RP2040 for %s, %s%s",
                    FW_VERSION_MAJOR, FW_VERSION_MINOR, FW_VERSION_PATCH, rsh::kProtocolVersion,
@@ -333,6 +363,15 @@ void Hub::on_text(Link& link, const char* line) {
         text_reply(link, "adc counts 0..4095: dock=%u battery=%u current=%u v12=%u chip=%u; reference %s", counts.dock,
                    counts.battery, counts.current, counts.v12, counts.chip,
                    analog_.reference_ok() ? "ok" : "MISSING - solder the VREF jumper on the module");
+    } else if (is_word(command, "poweroff") && count >= 2) {
+        const long seconds = is_word(words[1], "cancel") ? 0 : strtol(words[1], nullptr, 10);
+        if (seconds < 0 || seconds > 255 || (seconds == 0 && !is_word(words[1], "cancel"))) {
+            text_reply(link, "usage: poweroff <seconds 1..255>|cancel");
+        } else if (command_power_off(static_cast<uint8_t>(seconds)) == rsh::AckStatus::kOk) {
+            text_reply(link, "ok");
+        } else {
+            text_reply(link, "no power board: battery and 12 V are not seen");
+        }
     } else if (is_word(command, "reboot")) {
         text_reply(link, "rebooting");
         schedule_reboot(false);

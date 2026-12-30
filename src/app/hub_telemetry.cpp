@@ -49,6 +49,15 @@ uint16_t Hub::status_flags() const {
     if (state_.simulation ? state_.tof_mask != 0 : (tof_mux_ok_ && tof_sensors_.active())) {
         flags |= rsh::flag::kTofActive;
     }
+    if (state_.power_board.seen) {
+        flags |= rsh::flag::kPowerBoard;
+    }
+    if (state_.power_board.estop) {
+        flags |= rsh::flag::kEstop;
+    }
+    if (state_.power_board.power_off) {
+        flags |= rsh::flag::kPowerOff;
+    }
     for (const FanState& fan : state_.fans) {
         if (fan.failsafe) {
             flags |= rsh::flag::kFanFailsafe;
@@ -86,6 +95,9 @@ void Hub::send_info(Link& link) {
     }
     if (board::kHasTofBus) {
         capabilities |= rsh::cap::kTof;
+    }
+    if (board::kHasPowerBoard) {
+        capabilities |= rsh::cap::kPowerBoard;
     }
     frame.u16(capabilities);
     frame.bytes(unique.id, sizeof(unique.id));
@@ -225,6 +237,16 @@ void Hub::send_telemetry(uint32_t now_ms) {
         }
     }
 
+    if (status_changed_) {
+        // Грибок и «снимаем питание» хост узнаёт сразу; следующий Status - через полный период.
+        status_changed_ = false;
+        for (Stream& stream : streams_) {
+            if (stream.type == rsh::Msg::kStatus) {
+                stream.due_ms = now_ms;
+            }
+        }
+    }
+
     for (Stream& stream : streams_) {
         if (stream.period_ms == 0 || static_cast<int32_t>(now_ms - stream.due_ms) < 0) {
             continue;
@@ -319,6 +341,13 @@ void Hub::send_text_status(Link& link, uint32_t now_ms) {
                          power.current_ma / 1000.0, state_.load.grams_x10 / 10.0,
                          state_.chip_temp_c100 == rsh::kTempInvalid ? -99.0 : state_.chip_temp_c100 / 100.0,
                          status_errors_);
+    }
+    if (state_.power_board.seen && used < static_cast<int>(sizeof(line))) {
+        used += snprintf(line + used, sizeof(line) - used, " estop=%s", state_.power_board.estop ? "PRESSED" : "ok");
+    }
+    if (state_.power_board.power_off && used < static_cast<int>(sizeof(line))) {
+        used += snprintf(line + used, sizeof(line) - used, " poweroff=%lus",
+                         static_cast<unsigned long>(power_off_.seconds_left(now_ms)));
     }
     for (uint8_t sensor = 0; sensor < rsh::kTofSensors; ++sensor) {
         if (!(state_.tof_mask & (1u << sensor)) || used + 1 >= static_cast<int>(sizeof(line))) {

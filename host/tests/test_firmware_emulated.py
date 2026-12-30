@@ -20,7 +20,7 @@ pytestmark = pytest.mark.emulator
 
 # Каналы АЦП: GP26 док, GP27 батарея, GP28 датчик тока, GP29 клемма 12 В, датчик кристалла.
 ADC_DOCK, ADC_BATTERY, ADC_CURRENT, ADC_V12, ADC_CHIP = 0, 1, 2, 3, 4
-HIGH_VOLTAGE_GAIN = 56.0 / 1000.0
+HIGH_VOLTAGE_GAIN = 56.0 / 1010.0   # 1 МОм в хабе и ещё 10 кОм на плате питания
 V12_DIVIDER = 20.0 / 120.0
 CURRENT_DIVIDER = 20.0 / 30.0
 
@@ -60,7 +60,7 @@ def test_bare_module_introduces_itself(emulator):
     got = emulator.run(2500, [usb])[usb]
     assert parsed(got, m.Ack)[0] == m.Ack(m.Cmd.GET_INFO, seq, m.AckStatus.OK)
     info = last(got, m.Info)
-    assert (info.protocol, info.board, info.version) == (m.PROTOCOL_VERSION, m.BOARD_HUB_V2, (3, 3, 0))
+    assert (info.protocol, info.board, info.version) == (m.PROTOCOL_VERSION, m.BOARD_HUB_V2, (3, 4, 0))
     assert info.capabilities & m.CAP_SIMULATION and info.capabilities & m.CAP_TOF
 
     status = last(got, m.Status)

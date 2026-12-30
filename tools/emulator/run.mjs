@@ -6,7 +6,7 @@
 //
 // USB CDC платы выведен на TCP-порт 4001, UART - на 4002 (pyserial: socket://127.0.0.1:4001).
 // Порт 4003 - управление «железом» строками JSON: напряжения на входах АЦП, датчики AHT30 и
-// дальномеры VL53L5CX за мультиплексорами, тахометры, весы, кнопка; в ответ - состояние выходов
+// дальномеры VL53L5CX за мультиплексорами, тахометры, весы, плата питания, кнопка; в ответ - состояние выходов
 // платы, а на команду tof - состояние дальномера.
 import fs from 'node:fs';
 import net from 'node:net';
@@ -14,7 +14,8 @@ import { GPIOPinState, Simulator, USBCDC } from 'rp2040js';
 import { bootromB1 } from './bootrom.mjs';
 import { MuxBus } from './i2c_bus.mjs';
 
-const PIN = { fanPwm: [2, 0], fanTach: [3, 1], hxData: 6, hxClock: 7, key: 24, led: 25 };
+const PIN = { fanPwm: [2, 0], fanTach: [3, 1], hxData: 6, hxClock: 7, powerOff: 16, estop: 17, key: 24, led: 25 };
+const ADC_V12 = 3;
 const I2C_PINS = [12, 13, 14, 15];
 const FLASH_START = 0x10000000;
 
@@ -122,6 +123,60 @@ class Hx711 {
   }
 }
 
+// Плата питания РОББОКСа: сигнал «выключись» длиннее 5 мс снимает питание через 0,8 с, и 12 В хаба пропадают
+// (сам модуль живёт от USB, как на столе). Цепь грибка: единица - не нажат, ноль - нажат или обрыв.
+class PowerBoard {
+  constructor(offPin, estopPin, clock, cutPower) {
+    this.estopPin = estopPin;
+    this.clock = clock;
+    this.obeys = true;
+    this.signal = false;
+    this.signals = [];
+    this.startedNanos = 0;
+    this.cut = clock.createAlarm(cutPower);
+    this.heard = clock.createAlarm(() => {
+      if (this.obeys) {
+        this.cut.schedule(800e6);
+      }
+    });
+    this.glitchOver = clock.createAlarm(() => estopPin.setInputValue(true));
+    estopPin.setInputValue(false);
+    offPin.addListener((state) => this.onSignal(state === GPIOPinState.High));
+  }
+
+  onSignal(high) {
+    if (high === this.signal) {
+      return;
+    }
+    this.signal = high;
+    if (high) {
+      this.startedNanos = this.clock.nanos;
+      this.heard.schedule(5e6);
+    } else {
+      this.signals.push((this.clock.nanos - this.startedNanos) / 1e6);
+      this.heard.cancel();
+    }
+  }
+
+  // estop - нажат ли грибок; glitch_ms - провал в цепи грибка на столько миллисекунд; obeys - слушается ли сигнала.
+  configure({ estop, glitch_ms, obeys }) {
+    if (estop !== undefined) {
+      this.estopPin.setInputValue(!estop);
+    }
+    if (glitch_ms !== undefined) {
+      this.estopPin.setInputValue(false);
+      this.glitchOver.schedule(glitch_ms * 1e6);
+    }
+    if (obeys !== undefined) {
+      this.obeys = obeys;
+    }
+  }
+
+  state() {
+    return { signal: this.signal, signal_started_ms: this.startedNanos / 1e6, finished_signals_ms: this.signals };
+  }
+}
+
 // Журнал эмулятора: сообщения о нереализованных регистрах только считаются, ошибки - копятся.
 const emulatorLog = { warnings: 0, errors: [] };
 const quietLogger = {
@@ -168,6 +223,9 @@ const buses = [
 ];
 const tachs = PIN.fanTach.map((pin) => new Tach(mcu.gpio[pin], simulator.clock));
 const scale = new Hx711(mcu.gpio[PIN.hxData], mcu.gpio[PIN.hxClock], simulator.clock);
+const powerBoard = new PowerBoard(mcu.gpio[PIN.powerOff], mcu.gpio[PIN.estop], simulator.clock, () => {
+  mcu.adc.channelValues[ADC_V12] = 0;
+});
 const watchdog = mcu.peripherals[0x40058];
 let watchdogTriggers = 0;
 let halted = false;
@@ -287,6 +345,7 @@ function boardState() {
     i2c_transactions: buses.map((bus) => bus.transactions),
     i2c_busy_ms: buses.map((bus) => bus.busyNanos / 1e6),
     hx_reads: scale.reads,
+    power_board: powerBoard.state(),
     watchdog_triggers: watchdogTriggers,
     halted,
     emulator_warnings: emulatorLog.warnings,
@@ -330,6 +389,9 @@ function handle(command) {
       break;
     case 'hx':
       scale.setPresent(command.present, command.raw ?? 0);
+      break;
+    case 'power_board':
+      powerBoard.configure(command);
       break;
     case 'key':
       mcu.gpio[PIN.key].setInputValue(!command.pressed);

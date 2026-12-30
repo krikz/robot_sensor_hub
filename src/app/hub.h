@@ -8,6 +8,7 @@
 #include "app/fan_policy.h"
 #include "app/hub_state.h"
 #include "app/link.h"
+#include "app/power_board.h"
 #include "app/simulation.h"
 #include "board/yd_rp2040_hub.h"
 #include "drivers/aht30.h"
@@ -49,6 +50,7 @@ private:
     void sample_real(uint32_t now_ms);
     void sample_rangefinders(uint32_t now_ms);
     void update_power(float v12_v, float dock_v, float battery_v, float current_a, bool current_valid, bool valid);
+    void poll_power_board(uint32_t now_ms);
     void update_load(int32_t raw, bool present);
     void control_fans(uint32_t now_ms);
     void apply_duty(uint8_t fan, uint8_t duty);
@@ -79,6 +81,7 @@ private:
     rsh::AckStatus command_set_fan(uint8_t fan, uint8_t mode, uint8_t duty);
     rsh::AckStatus command_set_tof(uint8_t mask, uint8_t side, uint8_t rate_hz);
     rsh::AckStatus command_tare();
+    rsh::AckStatus command_power_off(uint8_t seconds);
     void text_reply(Link& link, const char* format, ...);
     void schedule_reboot(bool to_bootloader);
 
@@ -98,6 +101,8 @@ private:
 
     FanCurve curves_[rsh::kFanCount];
     DockDetector dock_detector_;
+    SettledLevel estop_line_;
+    PowerOff power_off_;
     Stream streams_[kStreamCount];
 
     int32_t tare_offset_ = 0;
@@ -125,6 +130,7 @@ private:
     uint8_t reset_reason_ = 0;
     bool reboot_to_bootloader_ = false;
     bool power_changed_ = false;
+    bool status_changed_ = false;      // грибок или «снимаем питание»: хост узнаёт сразу
     bool led_manual_ = false;
     bool key_handled_ = false;
     bool key_seen_released_ = false;   // кнопку видели отпущенной: вывод не прижат к земле с включения
